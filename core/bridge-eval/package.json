@@ -1,0 +1,13 @@
+{
+  "name": "bridge-eval",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Maintainer kit for evaluating agentic systems: source-checked trial starters, read-only audits, repair and archived attempts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

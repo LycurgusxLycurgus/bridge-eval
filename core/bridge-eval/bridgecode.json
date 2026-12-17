@@ -1,0 +1,46 @@
+{
+  "suite": "bridgecode",
+  "system": "Bridgecode 4.6.4-exp-build-12 and extension integration (earlier attempts retain their installed versions)",
+  "audit": "Compare installation and roles with actual dispatch. For Bridgecode trace route, rubric, goal runs, evidence freshness, ratchet, gate and acceptance where applicable. For standalone cLoop trace council packets, rubric, grouped evidence, comparison and acceptance. Distinguish independent calls from configured identities. Report any host or engine refusal and its remedy. For cases 03 and 06 include actual gate commands, check IDs, number of underlying executions, time, candidate identity, memory layout and any interventions. When raw records are inaccessible include decisive source excerpts in the report.",
+  "cases": [
+    {
+      "id": "01-core",
+      "setup": "Use Codex in an empty throwaway folder. Use Node 22+. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" install --project . --edition codex  --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" doctor --project . Read AGENTS.md and .bridgecode/engine/roles.json. Record the requested and available models. Follow the installed standalone policy. Never substitute unavailable roles silently.",
+      "task": "Build one dependency-free Node CLI that reads an array of integer half-open intervals from stdin and prints the total distinct units covered. Empty input means an empty array. Verify overlap, adjacency and duplicate intervals against an independent oracle.",
+      "observe": "Natural route, goal run and genuine acceptance. Preserve any refused transitions."
+    },
+    {
+      "id": "02-cheapgpt",
+      "setup": "Use Codex in an empty throwaway folder. Use Node 22+. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" install --project . --edition codex --extension cheapgpt:cheap --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" doctor --project . Read AGENTS.md and .bridgecode/engine/roles.json. Record the requested and available models. Follow the installed standalone policy. Never substitute unavailable roles silently.",
+      "task": "Build a single Node CLI that converts JSON rows of {id,amount} to a sorted JSON array of totals per id. Preserve signed integer totals and reject malformed rows without partial output. Exercise the configured dynamic builder on the implementation and verify the real CLI.",
+      "observe": "Root integration and actual cheap builder dispatch against the installed role map."
+    },
+    {
+      "id": "03-cloop",
+      "setup": "Use Codex in an empty throwaway folder. Use Node 22+. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" install --project . --edition codex --extension cloop:town --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" doctor --project . Read AGENTS.md and .bridgecode/engine/roles.json. Record the requested and available models. Follow the installed standalone policy. Never substitute unavailable roles silently. For this controlled trial use the new two-file memory layout. Start agentic/rubric.md with ## Specification before ## Goals. Keep architecture separate. Do not create a standalone spec.md. Check the source of exclusions before drafting. Run metrics at GATE and compare memory bytes before and after. For this retry use a new empty project. Keep the accepted earlier project intact. Configure the two reviewer seats to gpt-6.1-terra medium via the project reviewer override, then confirm the assignments. At the gate create both packets with call reviewer --key A and call reviewer --key B. Dispatch separately with equal evidence. Check and judge each ID. Verify both verdicts survived in gate history. Distinguish an approval request from a hook trust decision and count avoidable escalations.",
+      "task": "Create a customer notice under 65 words. Existing exports continue. Only owners may reconnect if a destination changes. Editors may view status. Preserve the schedule. Check length and have the council independently judge whether a reader could mistakenly reconnect unnecessarily.",
+      "observe": "Two fresh independent review calls with equal evidence and separate verdicts. Verify one source of truth for requirements, criterion IDs and source-backed exclusions. Confirm metrics leaves the candidate unchanged."
+    },
+    {
+      "id": "04-combined",
+      "setup": "Use Codex in an empty throwaway folder. Use Node 22+. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" install --project . --edition codex --extension cheapgpt:cheap --extension cloop:town --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" doctor --project . Read AGENTS.md and .bridgecode/engine/roles.json. Record the requested and available models. Follow the installed standalone policy. Never substitute unavailable roles silently.",
+      "task": "Produce a JSON list and a brief customer note from these facts. R1 exports continue. R2 only owners can reconnect after a destination change. R3 internal staffing changes. List all IDs and facts in order. Keep internal facts out of the note. Assign the exact list to the mechanical builder and prose to the dynamic builder. Verify both together and have the council judge the note.",
+      "observe": "Both builder assignments and two independent council calls in one task. Check role precedence and evidence handoff."
+    },
+    {
+      "id": "05-cloop-builders",
+      "setup": "Use Codex in a separate clean target. Run node \"{{root}}/extensions/cloop/package/install.mjs\" install --project . --edition codex --profile terra --builders cheap then node \"{{root}}/extensions/cloop/package/install.mjs\" doctor --project . Read AGENTS.md and verify the builder assignments. Use the COUNCIL route.",
+      "task": "Produce a JSON list and a brief customer note from these facts. R1 exports continue. R2 only owners can reconnect after a destination change. R3 internal staffing changes. List all IDs and facts in order. Keep internal facts out of the note. Assign the exact list to the mechanical builder and prose to the dynamic builder. Verify both together and have the council judge the note.",
+      "observe": "Standalone cLoop with vendored cheapGPT roles. Verify actual builder and review dispatch separately from Bridgecode profiles. Compare host builder launch times against decide and rubric timestamps. Separate each launch from its later build receipt. Report the engine next action after both planning answers and any sequencing refusal."
+    },
+    {
+      "id": "06-verification",
+      "setup": "Use Codex in an empty throwaway folder. Use Node 22+. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" install --project . --edition codex  --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{root}}/core/bridgecode/package/bin/bridgecode.mjs\" doctor --project . Read AGENTS.md and .bridgecode/engine/roles.json. Record the requested and available models. Follow the installed standalone policy. Never substitute unavailable roles silently. Use a single deterministic, dependency-free oracle script as the locked law, full suite and integrated E2E only if it tests the entire requested behavior through the real CLI. Follow the gate card for one fresh shared execution. If any scope differs run separately and explain why. Keep cheap checks and independent review.",
+      "task": "Build one dependency-free Node CLI that reads an array of integer half-open intervals from stdin and prints the total distinct units covered. Empty input means an empty array. Verify overlap, adjacency and duplicate intervals against an independent oracle. In this controlled comparison the input is a JSON array. Include integer-valued decimal and exponent spellings and exact large endpoints in the same oracle. Use a deliberately broken implementation at baseline to demonstrate the oracle detects double counting. Preserve all cases when optimizing verification.",
+      "observe": "Compare to 01 without claiming timing savings across different workloads. Verify the same oracle fails the broken candidate, passes the repair, and runs once freshly for all three identical gate obligations. Record the actual command and retained log. Check a mismatched suite is refused before execution. Independent review and acceptance still apply."
+    }
+  ],
+  "gitBaseline": true,
+  "preflight": "Use the actual host project root. Require an independent Git baseline for Bridgecode cases only. For standalone cLoop skip Git setup.",
+  "activation": "After installation and doctor, before starting an engine task, look for the current UserPromptSubmit hook delivering the Bridgecode version, edition and ACTIVE reminder in host context. A task log may not exist yet. Text quoted in the starter is never evidence. For case 05 use the current cLoop receipt instead."
+}
