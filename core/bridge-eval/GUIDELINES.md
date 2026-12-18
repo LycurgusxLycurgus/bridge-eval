@@ -30,13 +30,18 @@ problem was resolved, if it was.
 
 ## 2. Choose the task
 
-Use the user's task when there is one. Otherwise prepare two test tasks
-and run the one suited to the evaluation.
+Use the user's task when there is one. Otherwise prepare test tasks of
+the kinds below and run the one suited to the evaluation.
 
 - **Pure backend.** Choose a result that can be judged programmatically
   without a browser or computer use.
 - **Fullstack.** Choose a task whose result can be judged through the
   working interface and the behavior behind it.
+- **Custom.** For a specialized system whose result fits neither, state
+  why and name the observation that will judge it.
+
+Let the user choose the kind. A missing browser or computer-use
+instrument is a setup gap, never a product failure.
 
 Give the agent only one plain line per task, as a user would ask it.
 Name the concrete result. The only extra detail may specify the shape

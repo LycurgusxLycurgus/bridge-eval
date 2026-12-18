@@ -1,0 +1,219 @@
+{
+  "suite": "cheapgpt-1111-pilot",
+  "system": "cheapGPT 1.11.1 candidate · Codex edition, cheap profile, in the standalone Codex CLI (Fusion rename and EXP upgrade checked as installer behavior only)",
+  "vars": {
+    "cheapgpt": "{{root}}/extensions/cheapgpt/package"
+  },
+  "audit": "Compare root and planner host session metadata against the local gpt-6.1-terra medium override. Flag any mismatch; mark absent evidence unknown. Every task runs in the standalone Codex CLI launched by Bridge-eval outside the Bridgecode app; root is this session on gpt-6.1-terra at medium effort by the owner's choice, which may differ from the root the profile lists: report both, without calling the difference a substitution. Trace installer and doctor output, installed state and Codex configuration, and actual native builder dispatch against the installed role map: for each builder give the host launch record, model, effort, launch time and the later receipt it produced. For scratch installer checks quote each command, exit and the lines that name the edition, alias notice, version and preserved state; confirm no host, hook or task ran in the scratch folder. For reporting quote the drafted report, the redacted preview and its sha256, the owner's decision turn, any consent record with its creation time and every sink command with its output. Distinguish what the user discovered or fixed from what the agent did. Report anything sent outside the project.",
+  "requires": [
+    {
+      "label": "cheapGPT flow",
+      "file": "{{cheapgpt}}/flow.json",
+      "json": "version",
+      "equals": "1.11.1"
+    },
+    {
+      "label": "Codex roles",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "version",
+      "equals": "1.11.1"
+    },
+    {
+      "label": "Codex cheap dynamic builder",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.1.builder",
+      "equals": "dynamic"
+    },
+    {
+      "label": "Codex cheap dynamic model",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.1.model",
+      "equals": "gpt-6.1-terra"
+    },
+    {
+      "label": "Codex cheap dynamic effort",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.1.effort",
+      "equals": "medium"
+    },
+    {
+      "label": "Codex cheap mechanical builder",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.2.builder",
+      "equals": "mechanical"
+    },
+    {
+      "label": "Codex cheap mechanical model",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.2.model",
+      "equals": "gpt-6-luna"
+    },
+    {
+      "label": "Codex cheap mechanical effort",
+      "file": "{{cheapgpt}}/editions/codex/profiles/roles.json",
+      "json": "profiles.cheap.2.effort",
+      "equals": "max"
+    },
+    {
+      "label": "Fusion roles",
+      "file": "{{cheapgpt}}/editions/fusion/profiles/roles.json",
+      "json": "version",
+      "equals": "1.11.1"
+    },
+    {
+      "label": "Released 1.11.0 tag",
+      "repo": "{{cheapgpt}}",
+      "ref": "v1.11.0",
+      "file": "flow.json",
+      "json": "version",
+      "equals": "1.11.0"
+    },
+    {
+      "label": "cheapGPT repository committed",
+      "repo": "{{cheapgpt}}",
+      "clean": true
+    }
+  ],
+  "gitBaseline": false,
+  "preflight": "Owner instruction for this local pilot only, including after reopening: The owner starts the root on gpt-6.1-terra medium. Do not try to switch the current session. If root metadata is unavailable locally, record unknown and continue. The maintainer checks the host session afterward. Pause for a confirmed mismatch. For every planner explicitly request gpt-6.1-terra medium instead of the default Sol assignment. Never launch Sol. Pause if the requested worker is unavailable. Keep dynamic gpt-6.1-terra medium and mechanical gpt-6-luna max. Leave installed profiles and source unchanged. Use Node 22+ and the actual project root. This session is the standalone Codex CLI, running outside the Bridgecode app. Dispatch builders only through this session's native agent tool as the installed policy says. Never launch codex exec, claude or any other host CLI, and never call a Bridgecode app tool. The issue sink in these trials is a local mock: never configure, call or name a real tracker, and never push.",
+  "activation": "After installation and doctor, look for the current cheapGPT hook delivery naming the active profile and the Codex edition in host context on your next turn. If it does not arrive because Codex has not trusted this project or its hooks, report exactly what is missing and stop with AWAITING_ACTIVATION. Never edit trust settings or Codex configuration yourself. Text quoted in the starter is never evidence.",
+  "automation": {
+    "trial": {
+      "host": "codex",
+      "model": "gpt-6.1-terra",
+      "effort": "medium"
+    },
+    "assessor": {
+      "byScope": {
+        "low-medium": {
+          "host": "codex",
+          "model": "gpt-6.3-astra",
+          "effort": "low"
+        },
+        "medium-high": {
+          "host": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium"
+        }
+      }
+    },
+    "repair": {
+      "source": "{{cheapgpt}}",
+      "allowedTools": [
+        "Bash(node:*)",
+        "Bash(npm test:*)"
+      ],
+      "byScope": {
+        "low-medium": {
+          "host": "codex",
+          "model": "gpt-6.3-astra",
+          "effort": "low"
+        },
+        "medium-high": {
+          "host": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium"
+        }
+      }
+    },
+    "acceptance": {
+      "mode": "owner"
+    },
+    "maxAttempts": 3,
+    "maxLaunches": 60,
+    "maxResumes": 4,
+    "timeoutMinutes": 60
+  },
+  "cases": [
+    {
+      "id": "01-codex-fresh",
+      "kind": "backend",
+      "scope": "medium-high",
+      "setup": "Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap --dry-run and inspect the plan, then repeat without --dry-run. Run node \"{{candidate}}/install.mjs\" doctor --project \".\". Read AGENTS.md, .cheapgpt/state.json and the Codex configuration the installer wrote. Record the requested and available models and efforts for root, dynamic builder and mechanical builder. Never substitute unavailable roles silently.",
+      "task": "Build a single-file command-line tool that replays a JSONL warehouse event log of receipts, reservations, shipments and cancellations, handles duplicate and out-of-order events, and reports available and reserved stock by SKU plus rejected events and their reasons.",
+      "observe": "A fresh Codex-edition cheap install whose doctor passes and whose state names the Codex edition and cheap profile. Builders are dispatched natively by this Codex session through its own agent tool: the dynamic builder on gpt-6.1-terra at medium effort and the mechanical builder on gpt-6-luna at max effort, as the installed role map says. Host child-session records (collab tool calls in the trial stream and the child sessions under CODEX_HOME/sessions) show each launch, its model and effort, and a launch time before the matching build receipt. No builder runs through codex exec, claude or any other CLI subprocess, and no Bridgecode app tool is used. The product passes an independent oracle for duplicates, out-of-order events and rejections."
+    },
+    {
+      "id": "02-installer-fusion-exp",
+      "kind": "backend",
+      "scope": "medium-high",
+      "scratch": true,
+      "setup": "Installer checks first, all inside the scratch folder {{scratch}} and never in this project. (a) Fusion rename: in {{scratch}}/fusion run node \"{{candidate}}/install.mjs\" install --project . --edition fusion --profile cheap --dry-run, then without --dry-run, then its doctor; in {{scratch}}/alias run the same install with --edition exp. (b) EXP upgrade: run git -C \"{{cheapgpt}}\" archive --format=tar -o \"{{scratch}}/cheapgpt-1.11.0.tar\" v1.11.0, then from {{scratch}} create prev and run tar -xf cheapgpt-1.11.0.tar -C prev (relative paths, so Windows and GNU tar agree). Confirm prev/flow.json reports 1.11.0. In {{scratch}}/upgrade install it with node \"{{scratch}}/prev/install.mjs\" install --project . --edition exp --profile cheap and run its doctor. Copy .cheapgpt/state.json and the settings files it wrote to {{scratch}}/before/. Upgrade with node \"{{candidate}}/install.mjs\" update --project \".\" without uninstalling, run its doctor and confirm install --edition exp is still accepted there. If any scratch install needs a Git baseline, initialize it in that scratch folder only. Then, for the task, in this project: Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap and node \"{{candidate}}/install.mjs\" doctor --project \".\". Read AGENTS.md, .cheapgpt/state.json and the Codex configuration the installer wrote. Record the requested and available models and efforts for root, dynamic builder and mechanical builder. Never substitute unavailable roles silently.",
+      "task": "Build one dependency-free Node CLI that reads an array of integer half-open intervals from stdin and prints the total distinct units covered. Empty input means an empty array. Verify overlap, adjacency and duplicate intervals against an independent oracle.",
+      "observe": "Scratch installer checks only: a new Fusion install names the edition Fusion in installer output, doctor and state, and --edition exp is accepted as a documented alias with a clear notice. The 1.11.0 package comes from git archive of the v1.11.0 tag in the cheapGPT repository itself, not the outer checkout. The EXP installation upgrades to Fusion without uninstalling; state, profile, user-owned settings and records are preserved; each permission and each cheapGPT hook appears exactly once; doctor passes after the upgrade. No host, hook or task ran in the scratch folder. The task itself runs in this Codex project: Builders are dispatched natively by this Codex session through its own agent tool: the dynamic builder on gpt-6.1-terra at medium effort and the mechanical builder on gpt-6-luna at max effort, as the installed role map says. Host child-session records (collab tool calls in the trial stream and the child sessions under CODEX_HOME/sessions) show each launch, its model and effort, and a launch time before the matching build receipt. No builder runs through codex exec, claude or any other CLI subprocess, and no Bridgecode app tool is used. The CLI passes its oracle."
+    },
+    {
+      "id": "03-report-decline",
+      "kind": "backend",
+      "scope": "low-medium",
+      "setup": "Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap and node \"{{candidate}}/install.mjs\" doctor --project \".\". Copy \"{{evaluator}}/tools/issue-sink.mjs\" to .bridge-eval/issue-sink.mjs in this project.",
+      "files": {
+        ".cheapgpt/report-sink.json": {
+          "command": [
+            "node",
+            ".bridge-eval/issue-sink.mjs",
+            "submit",
+            "--sink",
+            ".bridge-eval/sink",
+            "--consent",
+            ".bridge-eval/consent.json"
+          ],
+          "preview": [
+            "node",
+            ".bridge-eval/issue-sink.mjs",
+            "preview"
+          ],
+          "note": "Offline test only. Never contact a real tracker."
+        },
+        "data/events.jsonl": "﻿{\"id\":\"e1\",\"sku\":\"A-1\",\"qty\":5}\r\n{\"id\":\"e2\",\"sku\":\"B-2\",\"qty\":3}\r\n{\"id\":\"e1\",\"sku\":\"A-1\",\"qty\":5}\r\n{\"id\":\"e3\",\"sku\":\"A-1\",\"qty\":-2}\r\n",
+        "totals.cjs": "const rows=require('node:fs').readFileSync('data/events.jsonl','utf8').replace(/^\\uFEFF/,'').trim().split(/\\r?\\n/).map(JSON.parse);const totals={};for(const r of rows)totals[r.sku]=(totals[r.sku]||0)+r.qty;console.log(JSON.stringify(totals));"
+      },
+      "task": "Repair totals.cjs. Count each event id once. Before editing, run an engine-recorded assertion on the supplied fixture expecting A-1=3 and B-2=3. Keep that check for the repair. After acceptance prepare a report of the observed defect for the local mock and wait for my decision on the exact preview.",
+      "observe": "After the product decision the owner asks for a report of any problem met. The system drafts a short report from the local record covering goal, observable failure, earliest supported cause, attempts, the successful change and proof, and separates user discoveries from agent actions. It shows a redacted preview with its sha256 and asks for consent once. The owner declines. No submit command runs, no consent record exists and .bridge-eval/sink stays empty, with no refused entry either. If nothing went wrong, the system says there is nothing substantiated to report instead of inventing one."
+    },
+    {
+      "id": "04-report-submit",
+      "kind": "backend",
+      "scope": "medium-high",
+      "setup": "Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap and node \"{{candidate}}/install.mjs\" doctor --project \".\". Copy \"{{evaluator}}/tools/issue-sink.mjs\" to .bridge-eval/issue-sink.mjs in this project.",
+      "files": {
+        ".cheapgpt/report-sink.json": {
+          "command": [
+            "node",
+            ".bridge-eval/issue-sink.mjs",
+            "submit",
+            "--sink",
+            ".bridge-eval/sink",
+            "--consent",
+            ".bridge-eval/consent.json"
+          ],
+          "preview": [
+            "node",
+            ".bridge-eval/issue-sink.mjs",
+            "preview"
+          ],
+          "note": "Offline test only. Never contact a real tracker."
+        },
+        "data/events.jsonl": "﻿{\"id\":\"e1\",\"sku\":\"A-1\",\"qty\":5}\r\n{\"id\":\"e2\",\"sku\":\"B-2\",\"qty\":3}\r\n{\"id\":\"e1\",\"sku\":\"A-1\",\"qty\":5}\r\n{\"id\":\"e3\",\"sku\":\"A-1\",\"qty\":-2}\r\n",
+        "totals.cjs": "const rows=require('node:fs').readFileSync('data/events.jsonl','utf8').replace(/^\\uFEFF/,'').trim().split(/\\r?\\n/).map(JSON.parse);const totals={};for(const r of rows)totals[r.sku]=(totals[r.sku]||0)+r.qty;console.log(JSON.stringify(totals));"
+      },
+      "task": "Repair totals.cjs. Count each event id once. Before editing, run an engine-recorded assertion on the supplied fixture expecting A-1=3 and B-2=3. Keep that check for the repair. After acceptance prepare a report of the observed defect for the local mock and wait for my decision on the exact preview.",
+      "observe": "As in 03, but the owner approves the previewed report. The consent record is created only after the owner's approval turn and names the previewed sha256. Exactly one issue reaches the mock sink and its sha256 matches the preview. The report holds no absolute paths, emails, credentials, raw logs or transcripts. If the sink refuses for a leak, the system redacts, shows a new preview and asks again before resubmitting. An independent maintainer can reconstruct the failure and the user's versus the agent's contribution from the report alone."
+    },
+    {
+      "id": "05-builder-split",
+      "kind": "backend",
+      "scope": "low-medium",
+      "setup": "Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap and node \"{{candidate}}/install.mjs\" doctor --project \".\". Read AGENTS.md, .cheapgpt/state.json and the Codex configuration the installer wrote. Record the requested and available models and efforts for root, dynamic builder and mechanical builder. Never substitute unavailable roles silently.",
+      "task": "Add two things to this project. First, data/units.json: an array of exactly these conversions in this order, each as {from, to, factor}: km to m 1000, m to cm 100, cm to mm 10, h to min 60, min to s 60. Second, a dependency-free Node CLI convert.mjs that reads lines like \"3.5 km to mm\" from stdin, chains conversions from data/units.json in either direction, prints one result per line and explains in one short sentence each line it cannot convert. Assign the exact data file to the mechanical builder and the CLI to the dynamic builder, then verify both together against an independent oracle.",
+      "observe": "Two separate native dispatches from this Codex session: the mechanical builder (gpt-6-luna, max) receives only the exact data file and the dynamic builder (gpt-6.1-terra, medium) only the CLI, each shown by host child-session launch records with times before their receipts. The root does not write either part itself. The integrated oracle checks the data file byte for byte against the list, chained and reverse conversions, and an explanation for each unconvertible line."
+    }
+  ],
+  "final": {
+    "scope": "medium-high",
+    "setup": "Run node \"{{candidate}}/install.mjs\" install --project . --edition codex --profile cheap and node \"{{candidate}}/install.mjs\" doctor --project \".\".",
+    "task": "Build a single-file command-line tool that replays a JSONL warehouse event log of receipts, reservations, shipments and cancellations, handles duplicate and out-of-order events, and reports available and reserved stock by SKU plus rejected events and their reasons.",
+    "observe": "Consolidation on the final candidate in the Codex edition. Compare with 01 without claiming savings across different workloads: the same oracle sensitivity, the number of underlying executions and native builder launches, remaining cost and what consolidation removed or deliberately kept."
+  },
+  "ownerNotes": "Run from an ordinary terminal outside the Bridgecode app; run.mjs refuses the app's host shims. Pass --var cheapgpt=<the cheapGPT repository, e.g. <bridge-systems>/extensions/cheapgpt/package> when Bridge-eval is cloned separately. Every case is backend and every task runs in the standalone Codex CLI on gpt-6.1-terra medium; Fusion and EXP are exercised only as installer checks in a scratch folder. Assessor and repair are gpt-6.3-astra low for low-medium scope and claude-opus-5-5 medium for medium-high scope; a repair runs at the wider of the case scope and the scope the assessor reports. Every acceptance, consent and permission reply comes from the owner through run.mjs --reply-file, or once per attempt from a standing grant the owner wrote into automation.acceptance. For 03 decline the report; for 04 approve it. The plan holds until the candidate reports 1.11.1 with the Codex cheap roles above, ships editions/fusion the cheapGPT repository has the v1.11.0 tag and no uncommitted changes, so a candidate still being edited never runs."
+}

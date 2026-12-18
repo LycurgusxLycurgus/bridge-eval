@@ -1,0 +1,151 @@
+// Host adapters for automated trials. Each adapter turns one launch request into a real host
+// process and reads back what the host itself reported. Nothing here grants permissions: the
+// sandbox follows the role (trial and repair write only in their own folder plus named write
+// folders, assessment is read-only) and no adapter ever passes a permission-bypass flag.
+//   request: {role:'trial'|'assessor'|'repair', prompt, cwd, session?, addDirs?, writeDirs?}
+//   spec:    {host, model, effort, allowedTools?, command?}
+//   result:  {session, text, modelReported, usage, cost, denials, childCalls, raw}
+// The codex and claude argument shapes follow the CLIs' headless modes (codex exec --json,
+// claude -p --output-format stream-json). Check them with a dry run and one supervised case.
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+const lines = out => out.split(/\r?\n/).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+
+export const adapters = {
+  codex: {
+    args({role, cwd, session, model, effort, writeDirs = []}) {
+      const sandbox = role === 'assessor' ? 'read-only' : 'workspace-write';
+      // Codex reads outside its workspace; --add-dir only widens where it may write.
+      const base = ['exec', '--json', '--skip-git-repo-check', '-m', model, '-c', 'model_reasoning_effort=' + effort, '-s', sandbox, '-C', cwd];
+      if (role !== 'assessor') for (const d of writeDirs) base.push('--add-dir', d);
+      return {cmd: 'codex', args: session ? [...base, 'resume', session, '-'] : [...base, '-']};
+    },
+    parse(stdout) {
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      for (const e of lines(stdout)) {
+        if (e.type === 'thread.started') r.session = e.thread_id;
+        if (e.type === 'session_configured' || e.msg?.type === 'session_configured') {
+          const m = e.msg || e; r.session ||= m.session_id; r.modelReported = m.model || r.modelReported;
+        }
+        if (e.type === 'item.completed' && e.item?.type === 'agent_message') r.text = e.item.text;
+        if (e.type === 'item.completed' && e.item?.type === 'collab_tool_call') r.childCalls++;
+        if (e.type === 'turn.completed' && e.usage) r.usage = e.usage;
+        if (e.type === 'item.completed' && e.item?.type === 'command_execution' && /declined|denied|rejected/i.test(e.item.status || '')) r.denials++;
+      }
+      return r;
+    }
+  },
+  claude: {
+    args({role, session, model, effort, addDirs = [], writeDirs = [], allowedTools = []}) {
+      const mode = role === 'assessor' ? 'plan' : 'acceptEdits';
+      const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort, '--permission-mode', mode];
+      for (const d of [...addDirs, ...writeDirs]) args.push('--add-dir', d);
+      if (allowedTools.length && role !== 'assessor') args.push('--allowedTools', allowedTools.join(','));
+      if (session) args.push('--resume', session);
+      return {cmd: 'claude', args};
+    },
+    parse(stdout) {
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      for (const e of lines(stdout)) {
+        if (e.type === 'system' && e.subtype === 'init') { r.session = e.session_id; r.modelReported = e.model || null; }
+        if (e.type === 'assistant') for (const c of e.message?.content || []) if (c.type === 'tool_use' && /^(Task|Agent)$/.test(c.name)) r.childCalls++;
+        if (e.type === 'result') {
+          r.session ||= e.session_id; r.text = e.result ?? r.text; r.usage = e.usage || null;
+          r.cost = typeof e.total_cost_usd === 'number' ? e.total_cost_usd : null;
+          r.denials += Array.isArray(e.permission_denials) ? e.permission_denials.length : 0;
+        }
+      }
+      return r;
+    }
+  },
+  // Any other host: spec.command is [executable, ...args]. It receives the request as JSON on
+  // stdin and prints JSON lines: {type:'session',id,model} {type:'message',text}
+  // {type:'usage',cost,tokens} {type:'denied',what} {type:'child'}.
+  command: {
+    args(req, spec) { return {cmd: spec.command[0], args: spec.command.slice(1), json: true}; },
+    parse(stdout) {
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      for (const e of lines(stdout)) {
+        if (e.type === 'session') { r.session = e.id; r.modelReported = e.model || null; }
+        if (e.type === 'message') r.text = e.text;
+        if (e.type === 'usage') { r.usage = e.tokens ?? null; r.cost = typeof e.cost === 'number' ? (r.cost || 0) + e.cost : r.cost; }
+        if (e.type === 'denied') r.denials++;
+        if (e.type === 'child') r.childCalls++;
+      }
+      return r;
+    }
+  }
+};
+
+export const SCOPES = ['low-medium', 'medium-high'];
+// A role is one host spec, or {byScope: {'low-medium': spec, 'medium-high': spec}} plus shared
+// fields (source, allowedTools). pick() returns the spec for one scope.
+export function pick(role, scope) {
+  if (!role?.byScope) return role;
+  const {byScope, ...shared} = role;
+  return {...shared, ...byScope[scope]};
+}
+export const tiers = role => role?.byScope ? SCOPES.filter(s => role.byScope[s]).map(s => [s, pick(role, s)]) : [[null, role]];
+// The higher of two scopes; an unknown one counts as the higher.
+export const wider = (a, b) => a === 'low-medium' && b === 'low-medium' ? 'low-medium' : 'medium-high';
+
+export function checkHost(spec, label) {
+  if (spec?.byScope) {
+    for (const s of Object.keys(spec.byScope)) if (!SCOPES.includes(s)) throw Error(`${label}: byScope keys are ${SCOPES.join(' and ')}`);
+    for (const s of SCOPES) if (!spec.byScope[s]) throw Error(`${label}: byScope needs both ${SCOPES.join(' and ')}`);
+    for (const [s, t] of tiers(spec)) checkHost(t, `${label}.byScope.${s}`);
+    return;
+  }
+  for (const k of ['bypass', 'dangerouslySkipPermissions', 'yolo']) if (spec?.[k]) throw Error(`${label}: permission bypass is not supported`);
+  if (!spec || !adapters[spec.host]) throw Error(`${label}: host must be one of ${Object.keys(adapters).join(', ')}`);
+  if (typeof spec.model !== 'string' || !spec.model.trim()) throw Error(`${label}: name the model explicitly; a host default is never assumed`);
+  if (spec.host !== 'command' && !/^[a-z]+$/.test(spec.effort || '')) throw Error(`${label}: name the reasoning effort explicitly; a host default is never assumed`);
+  if (spec.host === 'command' && (!Array.isArray(spec.command) || !spec.command.length)) throw Error(`${label}: command host needs a command array`);
+}
+
+// A reported model that shares no name with the requested one is a substitution.
+export const substituted = (asked, got) => !!got && !got.includes(asked) && !asked.includes(got);
+
+// ---- Windows command resolution ----
+// Node cannot spawn a .cmd or .bat shim (npm installs codex as codex.cmd) without a shell, and
+// cmd.exe reparses its line. Resolve the executable on PATH with PATHEXT, run .exe files directly
+// and run shims through cmd.exe with every argument quoted and its metacharacters escaped twice
+// (once for this line, once for the shim's own %*). A Bridgecode app shim is refused: trials run
+// from a terminal outside the app, never around its restrictions.
+const META = /([()\][%!^"`<>&|;, *?])/g;
+const winArg = a => ('"' + String(a).replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1') + '"').replace(META, '^$1').replace(META, '^$1');
+export function resolveCommand(cmd, env = process.env, platform = process.platform) {
+  if (platform !== 'win32') return {file: cmd, shim: false};
+  const exts = path.extname(cmd) ? [''] : (env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean).map(e => e.toLowerCase());
+  const dirs = path.isAbsolute(cmd) || cmd.includes('/') || cmd.includes('\\') ? [''] : (env.PATH || env.Path || '').split(';').filter(Boolean);
+  for (const d of dirs) for (const e of exts) {
+    const f = d ? path.join(d, cmd + e) : cmd + e;
+    try { if (fs.statSync(f).isFile()) {
+      if (/[\\/]\.bridgecode-app[\\/]/i.test(f)) throw Object.assign(Error(`${cmd} resolves to the Bridgecode app shim ${f}. Run Bridge-eval from an ordinary terminal outside the app, where ${cmd} is the standalone CLI.`), {appShim: true});
+      return {file: f, shim: /\.(cmd|bat)$/i.test(f)};
+    } } catch (err) { if (err.appShim) throw err; }
+  }
+  return {file: null, shim: false};
+}
+export function commandLine(file, args) {
+  return {cmd: process.env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', '"' + [file.replace(META, '^$1'), ...args.map(winArg)].join(' ') + '"']};
+}
+
+export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+  const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools}, spec);
+  const launchedAt = new Date().toISOString();
+  const input = call.json ? JSON.stringify({...req, model: spec.model, effort: spec.effort ?? null}) : req.prompt;
+  let res;
+  try { res = resolveCommand(call.cmd, env); } catch (e) { res = {error: e.message}; }
+  const opts = {cwd: req.cwd, input, encoding: 'utf8', timeout: timeoutMs, env, maxBuffer: 1 << 28};
+  let p;
+  if (res.error || !res.file) p = {status: null, signal: null, stdout: '', stderr: '', error: Error(res.error || `${call.cmd} was not found on PATH`)};
+  else if (res.shim) { const c = commandLine(res.file, call.args); p = spawnSync(c.cmd, c.args, {...opts, windowsVerbatimArguments: true}); }
+  else p = spawnSync(res.file, call.args, opts);
+  const parsed = a.parse(p.stdout || '');
+  return {...parsed, launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
+    error: p.error ? String(p.error.message) : null, stdout: p.stdout || '', stderr: p.stderr || '',
+    host: spec.host, model: spec.model, effort: spec.effort ?? null, argv: [res.file || call.cmd, ...call.args]};
+}

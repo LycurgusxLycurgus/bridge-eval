@@ -24,7 +24,7 @@ test('trial verifies approved bytes without Git and rejects changed or held inpu
   assert.match(run(null).stderr,/Target changed/);
 });
 const fresh = t => { const cwd = fs.mkdtempSync(path.join(os.tmpdir(),'bridge eval ')); t.after(()=>fs.rmSync(cwd,{recursive:true,force:true})); return cwd; };
-const CORE = ['package.json','create.mjs','record.mjs','order.mjs','verify.mjs'];
+const CORE = ['package.json','create.mjs','record.mjs','order.mjs','verify.mjs','run.mjs','hosts.mjs'];
 const extract = root => { const dir = path.join(root,'core','bridge-eval'); fs.mkdirSync(dir,{recursive:true});
   for (const name of CORE) fs.copyFileSync(fileURLToPath(new URL(name,import.meta.url)),path.join(dir,name)); return dir; };
 
@@ -69,13 +69,13 @@ test('extracted core without Git: source check, hold, refresh, REVIEW, repair, P
   assert.equal(refreshed.status,0,refreshed.stderr);
   const m = JSON.parse(fs.readFileSync(manifest,'utf8'));
   assert.equal(m.hold,null);
-  assert.equal(m.evaluator.version,'1.0.0');
+  assert.equal(m.evaluator.version,'1.1.0');
   assert.equal(m.evaluator.repositoryHead,'unknown');
   const starter = fs.readFileSync(path.join(kit,'start-trial.md'),'utf8');
   assert.ok(starter.includes(`node "${path.join(dir,'verify.mjs').replaceAll('\\','/')}" "${kit.replaceAll('\\','/')}/manifest.json"`));
   assert.ok(starter.includes(root.replaceAll('\\','/')+'/target'));
   assert.match(starter,/cfg\/roles\.json to cfg\/roles\.json/);
-  assert.match(fs.readFileSync(path.join(kit,'audit-prompt.md'),'utf8'),/Bridge-eval 1\.0\.0, kit revision/);
+  assert.match(fs.readFileSync(path.join(kit,'audit-prompt.md'),'utf8'),/Bridge-eval 1\.1\.0, kit revision/);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(kit,'active','01-defect','files','cfg','roles.json'),'utf8')),{seat:'A'});
   assert.equal(node([path.join(dir,'verify.mjs'),manifest]).status,0);
   assert.match(node([path.join(dir,'create.mjs'),'plan.json']).stderr,/EEXIST/);
