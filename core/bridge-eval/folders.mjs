@@ -2,6 +2,7 @@
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {environmentStep,needsOf} from './environment.mjs';
 const [kitArg, workspace, source, retry]=process.argv.slice(2);
 if(!source) throw Error('folders.mjs KIT WORKSPACE CANDIDATE [retry-N]');
 const abs=x=>path.resolve(x).replaceAll('\\','/');
@@ -30,11 +31,11 @@ Before installation run:
 node "${evaluator}/verify.mjs" "${kit}/manifest.json"
 
 ${plan.preflight||''}
-${plan.gitBaseline?'Initialize an independent Git repository here if absent. Verify its root, then create an empty baseline if HEAD is absent. Keep START.md and AUDIT.md out of product commits.':''}
+${plan.gitBaseline?'This folder already is an independent Git repository with an empty baseline commit. Reuse it. Git ignores START.md, ENVIRONMENT.json and the audits.':''}
 ${setup}
 ${c.files?'After install copy the contents (including hidden files) of '+kit+'/active/'+c.id+'/files/ into this project preserving paths and bytes. Merge directories without replacing existing files.':''}
 
-${plan.activation?'After installation and doctor, if activation requires a new turn, say "Close and reopen this same conversation in this folder. Trust the project and expected hooks when prompted, then reply continue." On return verify actual activation. '+plan.activation:''}
+${environmentStep({needs:needsOf(plan),activation:plan.activation,evaluator,kit})}
 
 ## Task
 ${c.task}
@@ -49,7 +50,19 @@ After completion including any reporting decision, or a terminal stop, follow ${
 `;
  if(fs.existsSync(folder)){
  if(fs.lstatSync(folder).isSymbolicLink()||!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==prompt)throw Error('Preserve existing folder: '+folder);
- }else{fs.mkdirSync(base,{recursive:true});fs.mkdirSync(folder);fs.writeFileSync(file,prompt,{flag:'wx'})}
+ }else{
+   fs.mkdirSync(base,{recursive:true});fs.mkdirSync(folder);
+   if(plan.gitBaseline){
+     const git=(...args)=>execFileSync('git',args,{cwd:folder,encoding:'utf8'}).trim();
+     git('init','--quiet');
+     if(fs.realpathSync(git('rev-parse','--show-toplevel'))!==fs.realpathSync(folder))throw Error('Expected an independent trial repository');
+     fs.mkdirSync(folder+'/.git/info',{recursive:true});
+     fs.appendFileSync(folder+'/.git/info/exclude','\n/START.md\n/ENVIRONMENT.json\n/AUDIT.md\n/AUDIT-*.md\n');
+     for(const name of ['START.md','ENVIRONMENT.json','AUDIT.md','AUDIT-setup.md'])git('check-ignore','-q','--',name);
+     git('-c','user.name=Bridge-eval','-c','user.email=bridge-eval@localhost','commit','--quiet','--allow-empty','--no-gpg-sign','-m','Empty trial baseline');
+   }
+   fs.writeFileSync(file,prompt,{flag:'wx'})
+ }
  console.log(file);
  if(retry)break;
 }

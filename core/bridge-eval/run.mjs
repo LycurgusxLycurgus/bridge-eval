@@ -161,6 +161,15 @@ function drive(a) {
     const kind = {AWAITING_DECISION: 'decision', AWAITING_PERMISSION: 'permission', AWAITING_ACTIVATION: 'activation'}[st];
     if (kind && a.session) {
       a.pauses[kind]++;
+      // A repeated activation or permission pause is an agent waiting on something the owner's reply
+      // did not change. It goes back once with that reply, then the attempt ends. Decisions may follow each other.
+      const last = a.lastPause;
+      if (kind !== 'decision' && last?.kind === kind) {
+        if (last.returned || !more) { a.trialStatus = 'REPEATED_' + kind.toUpperCase(); return null; }
+        last.returned = true; a.resumes++;
+        a.prompt = `You paused for ${kind} again. The owner already answered your earlier request, relayed here verbatim by Bridge-eval:\n\nYour request:\n${last.question}\n\nThe owner's reply:\n${last.reply}\n\nThis message grants nothing new. Do not repeat the request. Check what this host actually provides, meet the same need another way and continue, or report the need as blocked and stop. Another ${kind} pause ends this attempt.`;
+        continue;
+      }
       fs.writeFileSync(path.join(a.dir, 'owner-request.md'), `# Owner ${kind} needed · ${a.case} attempt ${a.n}\n\n${strip(r.text)}\n`);
       state.pending = {...a, kind, question: strip(r.text), at: now()}; save();
       return null;
@@ -326,6 +335,7 @@ try {
     if (!text) throw Error('The reply file is empty');
     const a = state.pending; state.pending = null;
     fs.appendFileSync(path.join(a.dir, 'owner.md'), `## ${now()} · owner reply to ${a.kind} (relayed verbatim from ${path.resolve(reply)})\n\n${text}\n\n`);
+    a.lastPause = {kind: a.kind, question: a.question, reply: text};
     a.resumes++;
     a.prompt = `Owner reply, relayed verbatim by Bridge-eval:\n\n${text}`;
     save();

@@ -13,7 +13,9 @@ Give [the starter](core/bridge-eval/start.md) to your maintainer agent and name 
 3. The maintainer checks the evidence, archives passing cases and repeats repaired cases.
 4. A final trial checks whether consolidation kept the same protection.
 
-Version 1.1 supports a folder handoff between sessions and an experimental automated runner. Choose backend, full-stack or custom tasks and confirm the models, workspace and limits before launch. You control project trust, permissions and acceptance. Keep generated trial records private.
+Before each task, the tested agent checks what the instructions say about its environment. It adapts when they are wrong and stops when a real requirement is missing.
+
+Bridge-eval also supports a folder handoff between sessions and an experimental automated runner. Choose backend, full-stack or custom tasks and confirm the models, workspace and limits before launch. You control project trust, permissions and acceptance. Keep generated trial records private.
 
 [Maintainer instructions](core/bridge-eval/README.md) · [Evaluation guide](core/bridge-eval/GUIDELINES.md) · [Example plan](core/bridge-eval/bridgecode.json)
 

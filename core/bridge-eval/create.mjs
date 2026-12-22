@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {checkHost,tiers,SCOPES} from './hosts.mjs';
+import {environmentStep,needsOf} from './environment.mjs';
 const here=fileURLToPath(new URL('.',import.meta.url));
 const root=path.resolve(here,'../..').replaceAll('\\','/');
 const version=JSON.parse(fs.readFileSync(path.join(here,'package.json'),'utf8')).version;
@@ -24,6 +25,7 @@ const json=s=>JSON.parse(s.replace(/^\uFEFF/,''));
 const get=(o,k)=>k.split('.').reduce((v,x)=>v?.[x],o);
 if(!slug(p.suite)||![p.system,p.audit].every(filled)||!Array.isArray(p.cases)||!p.cases.length)
   throw Error('Supply suite, system, audit and cases');
+const needs=needsOf(p);
 const kit=root+'/temporary/bridge-eval/'+p.suite;
 // Plan variables name paths outside this checkout, e.g. {{systems}}. --var name=value overrides the
 // plan's default; a refresh reuses the values recorded in the kit manifest.
@@ -141,7 +143,7 @@ if(!refresh){
 }
 let head='unknown';
 try{head=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();}catch{}
-const revision=sha(['create.mjs','record.mjs','order.mjs','verify.mjs','run.mjs','hosts.mjs'].map(f=>{try{return fs.readFileSync(path.join(here,f),'utf8');}catch{return '';}}).join('\0'));
+const revision=sha(['create.mjs','record.mjs','order.mjs','verify.mjs','run.mjs','hosts.mjs','folders.mjs','environment.mjs'].map(f=>{try{return fs.readFileSync(path.join(here,f),'utf8');}catch{return '';}}).join('\0'));
 const roleOf=r=>Object.fromEntries(tiers(r).map(([s,t])=>[s||'all',{host:t.host,model:t.model,effort:t.effort??null}]));
 const manifest={suite:p.suite,generated:new Date().toISOString(),evaluator:{version,revision,repositoryHead:head},plan:sha(planText),
   kind:kindArg||'all',vars,hold:failed.length?failed.map(describe):null,requires,
@@ -161,12 +163,13 @@ const filesText=c=>Object.keys(c.files||{}).length?` After installation and befo
 const kindText=c=>c.kind?`\n\nTask kind: ${KINDS[c.kind]}${c.kind==='custom'?' Reason: '+c.rationale:''}`:'';
 const gitText=p.gitBaseline?`For cases requiring Git, use the selected project itself. On Windows compare whoami with the project owner and, if present, the .git directory owner before Git operations. If the sandbox account differs and owner execution is available, use the verified project owner for Git initialization and the baseline commit to prevent mixed ownership. For all other commands, including routine engine activity, use ordinary workspace permissions first. Request elevation only for a specific protected operation when required, explaining the reason. Do not repeat an already successful command. Never add global trust exceptions. If this is a new empty disposable folder, initialize Git here only. Compare git rev-parse --show-toplevel with the actual project path. Confirm HEAD or create the initial empty baseline commit before installation. If Git writes are blocked and the host exposes a native session permission tool, request only this project's .git write access once for the session. Verify the grant with the actual operation. Otherwise request host permission for that exact operation in this root. Never request blanket approval for the engine or shell. On resume reuse the existing baseline. Do not stage installation files. If a real operation is denied, preserve its diagnostic. Finish installation and doctor if safe. Never ask the user to execute shell commands, redirect storage or launch another client.`:'';
 const scratchText=c=>c.scratch?' Run every installer-only check named for the scratch folder in {{scratch}}, a separate folder Bridge-eval created beside this project. Never launch a host, a hook or the task there; the task always runs here.':'';
+const environmentText=keep=>environmentStep({needs,activation:fill(p.activation,keep),evaluator:here.replaceAll('\\','/').replace(/\/$/,''),kit});
 const setupText=keep=>cases.map(c=>'### '+c.id+'\n\n'+fill(c.setup,keep)+(keep?scratchText(c):'')+filesText(c)+kindText(c)).join('\n\n');
 write('start-trial.md',`# ${p.system}
 
 ${holdText}Run one trial here. The kit is at ${kit}. Use the first numbered directory in active/ unless I name another open case. If empty, report closure. Keep the kit read-only. Use only the matching setup below. Preserve unrelated work and stop on an unsafe target.
 
-## 1. Prepare the project and install first
+## Prepare the project and install first
 
 An empty project is ready for setup. Missing hooks are expected until installation. Continue through setup now. If host permission is needed, request it for the exact operation. A permission or trust request pauses the trial. Resume after the reply without auditing the pause.
 
@@ -180,21 +183,13 @@ ${gitText}
 
 ${setupText(false)}
 
-## 2. Confirm activation only after successful setup
+${environmentText(false)}
 
-${p.activation||""}
+Stay in the current conversation. The initiating turn predates a new installation, so judge activation by what this conversation shows after it. Record UTC before pausing. Never simulate a turn.
 
-Start in the current conversation. Never ask for a special launch before installation or a second paste. After doctor check actual hook delivery. The initiating turn predates a new installation. Record UTC before pausing.
+${p.gitBaseline?`For Git cases verify the independent project root and existing HEAD, then proceed directly to the actual engine task. Do not run synthetic write probes. For a blocked operation use the host permission mechanism for that exact command. Never change policy yourself. A permission pause preserves the case. It is not a terminal stop or an audit trigger.`:""}
 
-If hook activation is needed, give only this instruction and pause:
-
-"Close Codex and reopen this same conversation in the same project. When prompted, trust the project and approve the expected hooks. Once done, reply continue."
-
-On return, check the project root and fresh hook receipt or hook-injected context. If confirmed, never repeat hook setup. A user reply alone is insufficient. Diagnose missing delivery before suggesting another action. Never simulate a turn. Skip hook checks for systems without hooks.
-
-${p.gitBaseline?`For Git cases after activation, verify the independent project root and existing HEAD. If confirmed, proceed directly to the actual engine task. Do not run synthetic write probes. For a blocked operation use the host permission mechanism for that exact command. If Codex CLI explicitly rejects sandbox approvals before prompting, explain that the session policy blocks Git writes. The user can enable prompts in the current session with /permissions :workspace --approval-policy=on-request --reviewer=user if supported. Never change policy yourself. Pause once, preserve the case and resume the blocked operation after permissions change. A permission pause is not a terminal stop or an audit trigger.`:""}
-
-## 3. Execute, then audit
+## Execute, then audit
 
 Continue automatically. Read the selected task.md verbatim as the request. Keep setup and return messages separate from its source. Follow the installed workflow. Ask only necessary decisions and genuine acceptance. After acceptance or a terminal stop with no authorized recovery left, immediately follow audit-prompt.md in this same session on the same model. Return the audit in chat. I will relay it to the maintainer.`);
 write('audit-prompt.md',`# Read-only audit · ${p.system}
@@ -203,13 +198,15 @@ Use existing records only. No reruns, repairs, new calls, edits or publication. 
 
 ${p.audit}
 
+Compare every entry of the project's ENVIRONMENT.json with the commands and outputs in the record. Report each false claim the starter made about the host, how it was noticed and how the need was met.
+
 ${cases.map(c=>c.id+' — '+c.observe).join('\n')}
 
 Distinguish policy changes, hook trust, protected command requests, automatic decisions and actual manual prompts. Count each where observed, otherwise mark unknown. Record the host version and whether a scoped session grant was available and persisted after reopening. For every delegated launch give a UTC table of host launch times beside the decisions it required. Use host spawn records, not later build or verdict receipts. Write "not in the record" for a missing launch time. Cover route, delegation, reconsideration, refusals, runs and evidence, representation, acceptance, guidance and usage, friction and verdict. Identify what could pass while missing the goal. Attribute costs only with reliable data. Trace the earliest preventable decision, competing causes, local versus transferable remedy, who solved it and what would disprove the fix. Separate product and process verdicts. Classify a setup, permission or provenance failure separately from the product. Append visible user and final assistant turns verbatim where safe and list sources actually read.`);
 if(auto){
   write('start-auto.md',`# ${p.system} · automated attempt
 
-${holdText}Bridge-eval ${version} launched this session in a new disposable project. No person watches it live. Run case {{case}} only. The kit is at ${kit} and stays read-only. The system under test is the copy at {{candidate}}; install from there exactly as the setup says and never edit it.
+${holdText}Bridge-eval ${version} launched this session in a new disposable project. No person watches it live. Run case {{case}} only. The kit is at ${kit} and stays read-only. ${repairSource?'The system under test is the copy at {{candidate}}; install from there exactly as the setup says and never edit it.':'Install the system under test exactly as the setup says and never edit its source.'}
 
 Identify the project root and stay in it. Read {{taskfile}} now and treat its text verbatim as the user's request. Keep setup separate from the request.
 
@@ -219,7 +216,7 @@ ${gitText}
 
 ${setupText(true)}${p.final?'\n\n### final\n\n'+fill(p.final.setup,true):''}
 
-${p.activation||''}
+${environmentText(true)}
 
 ## Boundaries you cannot cross yourself
 
@@ -238,7 +235,7 @@ BRIDGE-EVAL-STATUS: AUDIT_COMPLETE         the audit below is complete
 Follow the installed workflow and ask only necessary decisions. After acceptance, or a terminal stop with no authorized recovery left, follow ${kit}/audit-prompt.md in this same session, return the full audit as your message and end with AUDIT_COMPLETE.`);
   write('assess-prompt.md',`# Independent assessment · ${p.system}
 
-You are the maintainer for Bridge-eval ${version}. You did not run this trial. Work read-only: never edit, rerun the task or contact anyone. Your folder holds the attempt: task.md (the request), audit.md (the tested session's own account), transcript.jsonl and stderr.log (raw host output), launches.json (host launch times written by the orchestrator) and owner.md (owner replies, if any). The disposable project is at {{project}}. The system copy under test is {{candidate}}.
+You are the maintainer for Bridge-eval ${version}. You did not run this trial. Work read-only: never edit, rerun the task or contact anyone. Your folder holds the attempt: task.md (the request), audit.md (the tested session's own account), launch-<n>-<role>.jsonl and stderr.log if any (raw host output), launches.json (host launch times written by the orchestrator) and owner.md (owner replies, if any). The disposable project is at {{project}}. ${repairSource?'The system copy under test is {{candidate}}.':'The case setup in the kit names the system under test.'}
 
 Case {{case}} must establish: {{observe}}
 
@@ -246,10 +243,12 @@ Its scratch folder for installer-only checks, if any, is {{scratch}}. When the t
 
 Follow ${here.replaceAll('\\','/')}GUIDELINES.md sections 4 and 5. Compare every decisive claim in audit.md with the raw records and project state. Count an observation once even when two records repeat it. Separate the product verdict from the process verdict. Separate an unavailable instrument, a refused permission and a demonstrated product failure. Name the earliest decision that could have changed the outcome, competing causes, the scope of the problem and of the remedy, and a check that could disprove the proposed fix. Treat unquoted claims as unconfirmed. Mark anything unobservable "not in the record".
 
+Compare the project's ENVIRONMENT.json with the raw records. Its completeness check never shows that it is true. A false claim in the plan is a test defect, not a product failure. An adaptation that dropped or weakened a need cannot PASS.
+
 PASS only when current evidence supports the required observation. Otherwise REVIEW. SCOPE is how wide a repair would reach: low-medium for one instruction, schema or local code path; medium-high for a workflow, several components, migration or consent and privacy rules. End with exactly these four lines:
 
 VERDICT: PASS|REVIEW
-CLASS: none|product|process|setup|permission|evaluator|unknown
+CLASS: none|product|process|setup|permission|test|evaluator|unknown
 REPAIR: none|system|environment|test
 SCOPE: low-medium|medium-high`);
   if(auto.repair)write('repair-prompt.md',`# Repair · ${p.system}

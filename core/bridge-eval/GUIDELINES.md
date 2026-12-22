@@ -28,6 +28,24 @@ The agent can also start one itself when the system's established
 reporting condition is met. Include what triggered it and how the
 problem was resolved, if it was.
 
+### Check the environment before the task
+
+A trial is written before anyone sees the environment it runs in. When the
+text describes one host as fact, an agent on another host waits for something
+that never comes or accepts a check that proves nothing.
+
+- What an instruction says about the environment is a claim to check.
+- A check counts only if it could have failed.
+- When a claim is false, find how this host meets the same need, record why
+  and continue. Change how the need is met, never the need. Evidence the agent
+  writes in place of the host's or the owner's does not meet it. If nothing
+  here meets it, stop and say so.
+- Ask the owner only for what only the owner can do. Never repeat a request
+  that brought nothing new.
+
+A failed installation is not a different environment. A check that ran and
+failed means the need is unmet.
+
 ## 2. Choose the task
 
 Use the user's task when there is one. Otherwise prepare test tasks of

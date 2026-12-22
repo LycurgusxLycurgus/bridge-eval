@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {adapters, checkHost, substituted, resolveCommand, commandLine, pick, wider} from './hosts.mjs';
 import {scan, digest} from './tools/issue-sink.mjs';
 
-const CORE = ['package.json', 'create.mjs', 'record.mjs', 'order.mjs', 'verify.mjs', 'run.mjs', 'hosts.mjs'];
+const CORE = ['package.json', 'create.mjs', 'record.mjs', 'order.mjs', 'verify.mjs', 'run.mjs', 'hosts.mjs', 'folders.mjs', 'environment.mjs'];
 const MOCK = fileURLToPath(new URL('fixtures/mock-host.mjs', import.meta.url));
 const SINK = fileURLToPath(new URL('tools/issue-sink.mjs', import.meta.url));
 const fresh = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge eval ')); t.after(() => fs.rmSync(d, {recursive: true, force: true})); return d; };
@@ -50,7 +50,7 @@ test('kind selection, automation validation and the automated starter', t => {
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), new RegExp(s.src.replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), /Task kind: Pure backend/);
   const m = JSON.parse(fs.readFileSync(path.join(s.kit, 'manifest.json'), 'utf8'));
-  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'owner'); assert.equal(m.evaluator.version, '1.1.0');
+  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'owner'); assert.equal(m.evaluator.version, '1.2.0');
   const bad = (plan, re, ...a) => { const x = setup(t, {plan}); assert.match(x.create(...a).stderr, re); };
   bad({cases: [{id: '01-a', kind: 'custom', setup: 'x {{candidate}}', task: 't', observe: 'o'}]}, /custom case states why/);
   bad({}, /No case matches/, '--kind', 'custom');
@@ -177,6 +177,30 @@ test('permission pauses and denials are counted apart from activation', t => {
   assert.equal(s.run('--go', '--reply-file', reply).status, 0);
   const f = s.summary().friction;
   assert.deepEqual(f, {permissionDenials: 1, decision: 0, permission: 1, activation: 0});
+});
+
+test('a repeated activation or permission pause goes back once with the owner reply, then ends as REVIEW', t => {
+  for (const [word, kind] of [['AWAITING_ACTIVATION', 'activation'], ['AWAITING_PERMISSION', 'permission']]) {
+    const s = setup(t, {scenario: {trial: [word], assessor: ['PASS']}, automation: {repair: undefined, maxAttempts: 1}, plan: {cases: [{id: '01-a', setup: 'x', task: 't', observe: 'o'}]}});
+    s.create();
+    assert.equal(s.run('--go').status, 3);
+    const reply = path.join(s.mock, 'r.txt'); fs.writeFileSync(reply, 'I reopened it. Nothing else to do.');
+    assert.equal(s.run('--go', '--reply-file', reply).status, 0, 'the owner is not asked again');
+    const trials = s.requests().filter(r => r.role === 'trial');
+    assert.equal(trials.length, 3);
+    assert.match(trials[2].prompt, /Need the owner\.[\s\S]*I reopened it\. Nothing else to do\.[\s\S]*grants nothing new/);
+    const result = JSON.parse(fs.readFileSync(path.join(s.kit, 'runs', '01-a', 'a1', 'result.json'), 'utf8'));
+    assert.deepEqual([result.verdict, result.trialStatus, result.friction.pauses[kind]], ['REVIEW', 'REPEATED_' + kind.toUpperCase(), 3]);
+  }
+});
+
+test('an adapted repeat continues, and pauses of different kinds or two decisions in a row reach the owner', t => {
+  const go = trial => { const s = setup(t, {scenario: {trial, assessor: ['PASS']}}); s.create('--kind', 'backend');
+    const reply = path.join(s.mock, 'r.txt'); fs.writeFileSync(reply, 'My answer.');
+    return [s.run('--go').status, ...trial.slice(1).map(() => s.run('--go', '--reply-file', reply).status)]; };
+  assert.deepEqual(go(['AWAITING_ACTIVATION', 'AWAITING_ACTIVATION', 'AUDIT_COMPLETE']).slice(0, 2), [3, 0]);
+  assert.deepEqual(go(['AWAITING_PERMISSION', 'AWAITING_ACTIVATION', 'AUDIT_COMPLETE']), [3, 3, 0]);
+  assert.deepEqual(go(['AWAITING_DECISION', 'AWAITING_DECISION', 'AUDIT_COMPLETE']), [3, 3, 0]);
 });
 
 test('host adapters keep sandboxes by role and read host output', () => {
