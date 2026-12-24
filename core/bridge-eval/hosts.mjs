@@ -9,7 +9,7 @@
 // claude -p --output-format stream-json). Check them with a dry run and one supervised case.
 import fs from 'node:fs';
 import path from 'node:path';
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 
 const lines = out => out.split(/\r?\n/).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 
@@ -133,19 +133,33 @@ export function commandLine(file, args) {
   return {cmd: process.env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', '"' + [file.replace(META, '^$1'), ...args.map(winArg)].join(' ') + '"']};
 }
 
-export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+function prepare(spec, req, env) {
   const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools}, spec);
-  const launchedAt = new Date().toISOString();
   const input = call.json ? JSON.stringify({...req, model: spec.model, effort: spec.effort ?? null}) : req.prompt;
   let res;
   try { res = resolveCommand(call.cmd, env); } catch (e) { res = {error: e.message}; }
-  const opts = {cwd: req.cwd, input, encoding: 'utf8', timeout: timeoutMs, env, maxBuffer: 1 << 28};
-  let p;
-  if (res.error || !res.file) p = {status: null, signal: null, stdout: '', stderr: '', error: Error(res.error || `${call.cmd} was not found on PATH`)};
-  else if (res.shim) { const c = commandLine(res.file, call.args); p = spawnSync(c.cmd, c.args, {...opts, windowsVerbatimArguments: true}); }
-  else p = spawnSync(res.file, call.args, opts);
-  const parsed = a.parse(p.stdout || '');
-  return {...parsed, launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
-    error: p.error ? String(p.error.message) : null, stdout: p.stdout || '', stderr: p.stderr || '',
-    host: spec.host, model: spec.model, effort: spec.effort ?? null, argv: [res.file || call.cmd, ...call.args]};
+  const error = res.error || !res.file ? res.error || `${call.cmd} was not found on PATH` : null;
+  const run = !error && res.shim ? {...commandLine(res.file, call.args), verbatim: true} : {cmd: res.file, args: call.args, verbatim: false};
+  return {error, input, ...run, argv: [res.file || call.cmd, ...call.args]};
+}
+const outcome = (spec, launchedAt, argv, p) => ({...adapters[spec.host].parse(p.stdout || ''), launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
+  error: p.error ? String(p.error.message) : null, stdout: p.stdout || '', stderr: p.stderr || '', host: spec.host, model: spec.model, effort: spec.effort ?? null, argv});
+
+export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+  const launchedAt = new Date().toISOString(), c = prepare(spec, req, env);
+  const p = c.error ? {status: null, error: Error(c.error)}
+    : spawnSync(c.cmd, c.args, {cwd: req.cwd, input: c.input, encoding: 'utf8', timeout: timeoutMs, env, maxBuffer: 1 << 28, windowsVerbatimArguments: c.verbatim});
+  return outcome(spec, launchedAt, c.argv, p);
+}
+// The same launch without blocking, so independent runs can go side by side.
+export function launchAsync(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+  const launchedAt = new Date().toISOString(), c = prepare(spec, req, env);
+  if (c.error) return Promise.resolve(outcome(spec, launchedAt, c.argv, {status: null, error: Error(c.error)}));
+  return new Promise(ok => {
+    const p = spawn(c.cmd, c.args, {cwd: req.cwd, env, timeout: timeoutMs, windowsHide: true, windowsVerbatimArguments: c.verbatim}), out = [], err = [];
+    let error = null;
+    p.stdout.on('data', d => out.push(d)); p.stderr.on('data', d => err.push(d)); p.on('error', e => { error = e; }); p.stdin.on('error', () => {});
+    p.on('close', (status, signal) => ok(outcome(spec, launchedAt, c.argv, {status, signal, error: error || (signal ? Error('ended by ' + signal + ', possibly the time limit') : null), stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8')})));
+    p.stdin.end(c.input);
+  });
 }

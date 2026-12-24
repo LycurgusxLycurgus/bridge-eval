@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {adapters, checkHost, substituted, resolveCommand, commandLine, pick, wider} from './hosts.mjs';
 import {scan, digest} from './tools/issue-sink.mjs';
 
-const CORE = ['package.json', 'create.mjs', 'record.mjs', 'order.mjs', 'verify.mjs', 'run.mjs', 'hosts.mjs', 'folders.mjs', 'environment.mjs'];
+const CORE = ['package.json', 'create.mjs', 'record.mjs', 'order.mjs', 'verify.mjs', 'run.mjs', 'hosts.mjs', 'folders.mjs', 'environment.mjs', 'fresh.mjs'];
 const MOCK = fileURLToPath(new URL('fixtures/mock-host.mjs', import.meta.url));
 const SINK = fileURLToPath(new URL('tools/issue-sink.mjs', import.meta.url));
 const fresh = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge eval ')); t.after(() => fs.rmSync(d, {recursive: true, force: true})); return d; };
@@ -50,7 +50,7 @@ test('kind selection, automation validation and the automated starter', t => {
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), new RegExp(s.src.replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), /Task kind: Pure backend/);
   const m = JSON.parse(fs.readFileSync(path.join(s.kit, 'manifest.json'), 'utf8'));
-  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'owner'); assert.equal(m.evaluator.version, '1.2.0');
+  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'automatic'); assert.equal(m.evaluator.version, '1.3.0');
   const bad = (plan, re, ...a) => { const x = setup(t, {plan}); assert.match(x.create(...a).stderr, re); };
   bad({cases: [{id: '01-a', kind: 'custom', setup: 'x {{candidate}}', task: 't', observe: 'o'}]}, /custom case states why/);
   bad({}, /No case matches/, '--kind', 'custom');
@@ -75,7 +75,7 @@ test('dry run spends nothing and the workspace must sit outside the checkout', t
 });
 
 test('owner pause, verbatim reply, REVIEW, repair on a copy, retrial PASS, final consolidation and summary', t => {
-  const s = setup(t, {scenario: {trial: ['AWAITING_DECISION', 'AUDIT_COMPLETE'], assessor: ['REVIEW system', 'PASS'], repair: ['CHANGED']},
+  const s = setup(t, {scenario: {trial: ['AWAITING_DECISION', 'AUDIT_COMPLETE'], assessor: ['REVIEW system', 'PASS'], repair: ['CHANGED']}, automation: {acceptance: {mode: 'owner'}},
     plan: {final: {setup: 'install from {{candidate}}', task: 'consolidate', observe: 'same sensitivity'}}});
   assert.equal(s.create('--kind', 'backend').status, 0);
   const paused = s.run('--go');
@@ -144,6 +144,17 @@ test('bounded repair: no new candidate stops, attempt and launch limits stop', t
   assert.match(d.summary().stops[0].why, /launch budget of 1/);
 });
 
+test('by default a disposable project gets automatic answers, labelled as such, and permissions still pause', t => {
+  const s = setup(t, {scenario: {trial: ['AWAITING_DECISION', 'AWAITING_DECISION', 'AUDIT_COMPLETE'], assessor: ['PASS']}});
+  s.create('--kind', 'backend');
+  assert.equal(s.run('--go').status, 0);
+  assert.match(s.requests()[1].prompt, /Bridge-eval gives this answer automatically[\s\S]*nothing may be published/);
+  assert.match(fs.readFileSync(path.join(s.kit, 'runs', '01-defect', 'a1', 'owner.md'), 'utf8'), /not the owner's words/);
+  const p = setup(t, {scenario: {trial: ['AWAITING_PERMISSION']}});
+  p.create('--kind', 'backend');
+  assert.equal(p.run('--go').status, 3);
+});
+
 test('standing acceptance is relayed once; the next decision pauses for the owner', t => {
   const s = setup(t, {scenario: {trial: ['AWAITING_DECISION']}, automation: {acceptance: {mode: 'standing', grant: 'I accept results that meet the task.'}}});
   s.create('--kind', 'backend');
@@ -195,7 +206,7 @@ test('a repeated activation or permission pause goes back once with the owner re
 });
 
 test('an adapted repeat continues, and pauses of different kinds or two decisions in a row reach the owner', t => {
-  const go = trial => { const s = setup(t, {scenario: {trial, assessor: ['PASS']}}); s.create('--kind', 'backend');
+  const go = trial => { const s = setup(t, {scenario: {trial, assessor: ['PASS']}, automation: {acceptance: {mode: 'owner'}}}); s.create('--kind', 'backend');
     const reply = path.join(s.mock, 'r.txt'); fs.writeFileSync(reply, 'My answer.');
     return [s.run('--go').status, ...trial.slice(1).map(() => s.run('--go', '--reply-file', reply).status)]; };
   assert.deepEqual(go(['AWAITING_ACTIVATION', 'AWAITING_ACTIVATION', 'AUDIT_COMPLETE']).slice(0, 2), [3, 0]);

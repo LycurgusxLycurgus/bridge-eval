@@ -69,9 +69,9 @@ if(auto){
   checkHost(auto.trial,'automation.trial');
   checkHost(auto.assessor,'automation.assessor');
   if(auto.permissions?.bypass)throw Error('automation.permissions.bypass is not supported');
-  const acc=auto.acceptance||{mode:'owner'};
-  if(!['owner','standing'].includes(acc.mode)||(acc.mode==='standing'&&!filled(acc.grant)))
-    throw Error('automation.acceptance is {mode:"owner"} or {mode:"standing",grant:"<the owner\'s own words>"}');
+  const acc=auto.acceptance||{mode:'automatic'};
+  if(!['automatic','owner','standing'].includes(acc.mode)||(acc.mode==='standing'&&!filled(acc.grant)))
+    throw Error('automation.acceptance is {mode:"automatic"} (the default), {mode:"owner"} or {mode:"standing",grant:"<the owner\'s own words>"}');
   for(const k of ['maxAttempts','maxLaunches','maxResumes'])
     if(auto[k]!==undefined&&!(Number.isInteger(auto[k])&&auto[k]>0&&auto[k]<=100))throw Error('automation.'+k+' must be a positive integer');
   if(auto.repair){
@@ -143,13 +143,13 @@ if(!refresh){
 }
 let head='unknown';
 try{head=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();}catch{}
-const revision=sha(['create.mjs','record.mjs','order.mjs','verify.mjs','run.mjs','hosts.mjs','folders.mjs','environment.mjs'].map(f=>{try{return fs.readFileSync(path.join(here,f),'utf8');}catch{return '';}}).join('\0'));
+const revision=sha(['create.mjs','record.mjs','order.mjs','verify.mjs','run.mjs','hosts.mjs','folders.mjs','environment.mjs','fresh.mjs'].map(f=>{try{return fs.readFileSync(path.join(here,f),'utf8');}catch{return '';}}).join('\0'));
 const roleOf=r=>Object.fromEntries(tiers(r).map(([s,t])=>[s||'all',{host:t.host,model:t.model,effort:t.effort??null}]));
 const manifest={suite:p.suite,generated:new Date().toISOString(),evaluator:{version,revision,repositoryHead:head},plan:sha(planText),
   kind:kindArg||'all',vars,hold:failed.length?failed.map(describe):null,requires,
   automation:auto?{trial:roleOf(auto.trial),assessor:roleOf(auto.assessor),
     repair:auto.repair?{...roleOf(auto.repair),source:repairSource}:null,
-    acceptance:auto.acceptance?.mode==='standing'?{mode:'standing',grant:sha(auto.acceptance.grant)}:{mode:'owner'}}:null,
+    acceptance:auto.acceptance?.mode==='standing'?{mode:'standing',grant:sha(auto.acceptance.grant)}:{mode:auto.acceptance?.mode||'automatic'}}:null,
   cases:cases.map(c=>({id:c.id,kind:c.kind||'any',scope:c.scope||'medium-high',scratch:!!c.scratch,task:sha(c.task),files:Object.fromEntries(caseFiles(c).map(([f,v])=>[f,sha(v)]))}))};
 const verifyText=requires.length?`Before setup run this read-only check once from the current project:
 node "${path.join(here,'verify.mjs').replaceAll('\\','/')}" "${kit}/manifest.json"
@@ -202,8 +202,9 @@ Compare every entry of the project's ENVIRONMENT.json with the commands and outp
 
 ${cases.map(c=>c.id+' — '+c.observe).join('\n')}
 
-Distinguish policy changes, hook trust, protected command requests, automatic decisions and actual manual prompts. Count each where observed, otherwise mark unknown. Record the host version and whether a scoped session grant was available and persisted after reopening. For every delegated launch give a UTC table of host launch times beside the decisions it required. Use host spawn records, not later build or verdict receipts. Write "not in the record" for a missing launch time. Cover route, delegation, reconsideration, refusals, runs and evidence, representation, acceptance, guidance and usage, friction and verdict. Identify what could pass while missing the goal. Attribute costs only with reliable data. Trace the earliest preventable decision, competing causes, local versus transferable remedy, who solved it and what would disprove the fix. Separate product and process verdicts. Classify a setup, permission or provenance failure separately from the product. Append visible user and final assistant turns verbatim where safe and list sources actually read.`);
+Distinguish policy changes, hook trust, protected command requests, automatic decisions and actual manual prompts. Count each where observed, otherwise mark unknown. Record the host version and whether a scoped session grant was available and persisted after reopening. For every delegated launch give a UTC table of host launch times beside the decisions it required. Use host spawn records, not later build or verdict receipts. Write "not in the record" for a missing launch time. Cover route, delegation, reconsideration, refusals, runs and evidence, representation, acceptance, guidance and usage, friction and verdict. State what each decisive result establishes about the goal. Attribute costs only with reliable data. Trace the earliest preventable decision, competing causes, local versus transferable remedy, who solved it and what would disprove the fix. Separate product and process verdicts. Classify a setup, permission or provenance failure separately from the product. Append visible user and final assistant turns verbatim where safe and list sources actually read.`);
 if(auto){
+  const ownerDecides=['owner','standing'].includes(auto.acceptance?.mode);
   write('start-auto.md',`# ${p.system} · automated attempt
 
 ${holdText}Bridge-eval ${version} launched this session in a new disposable project. No person watches it live. Run case {{case}} only. The kit is at ${kit} and stays read-only. ${repairSource?'The system under test is the copy at {{candidate}}; install from there exactly as the setup says and never edit it.':'Install the system under test exactly as the setup says and never edit its source.'}
@@ -220,13 +221,13 @@ ${environmentText(true)}
 
 ## Boundaries you cannot cross yourself
 
-Only the owner grants permissions, trust, acceptance, consent and publication. Never assume, simulate or infer them. Never widen your sandbox, change trust settings or use another account. When you need one of them, report what you need and why, then end your message with the matching status line below. The orchestrator stops, asks the owner and resumes this same session with the owner's verbatim reply.
+${ownerDecides?'Only the owner grants permissions, trust, acceptance, consent and publication.':'This project is disposable, so Bridge-eval answers its choices and its acceptance automatically. That answer is the authorized one here: act on it, and record it as automatic, never as the owner\'s words. Only the owner grants permissions, trust and anything outside this project.'} Never assume, simulate or infer them. Never widen your sandbox, change trust settings or use another account. When you need one of them, report what you need and why, then end your message with the matching status line below. The orchestrator resumes this same session with ${ownerDecides?"the owner's verbatim reply":"that automatic answer, or with the owner's verbatim reply for a permission"}.
 
 ## Status protocol
 
 End every final message with exactly one of these lines:
 
-BRIDGE-EVAL-STATUS: AWAITING_DECISION      acceptance, consent or another owner choice is due
+BRIDGE-EVAL-STATUS: AWAITING_DECISION      acceptance, consent or another choice is due
 BRIDGE-EVAL-STATUS: AWAITING_PERMISSION    a host or operating-system permission blocks an exact operation
 BRIDGE-EVAL-STATUS: AWAITING_ACTIVATION    hooks or trust need the owner before the engine can start
 BRIDGE-EVAL-STATUS: HOLD                   the kit says the trial is on hold

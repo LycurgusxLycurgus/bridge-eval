@@ -1,15 +1,78 @@
-# Bridge-eval 1.2.0 · maintainer instructions
+# Bridge-eval 1.3.0 · maintainer instructions
+
+## Flow
+
+**Work autonomously.** Carry the work through and return once, with everything the owner needs to decide. Ask earlier only when a judgment has serious consequences, or when the owner wants to take part. Nothing in use changes, and nothing is published, committed or applied, without the owner's approval of the exact text or patch.
+
+Choose the mode from what the owner asked. They may name it.
+
+| Mode | The owner wants | What runs |
+|---|---|---|
+| `--feature` | to know whether one prompt, behavior or part does its job, and to have it corrected | [Fresh runs](#fresh-runs) of that part |
+| `--full` | to evaluate a whole agentic system | A [suite](#suites): trial, audit, independent assessment, repair and retest |
+| `--optimize` | the same result, or a better one, from less | The part that costs most, then `--feature` on each correction |
+| `--create` | a new agentic system, or the document of one that exists | The flow first, then the system |
+
+With no mode named, take the narrowest one that answers the request.
+
+### Correct a prompt or a feature
+
+[prompt-correction](specialists/prompt-correction.md) is the process, for a prompt and for any part whose behavior comes from a model: see the output, find the cause, correct a copy, see the output again, ask for approval with diffs+context, adopt, and leave the cheapest check. Its fresh runs and control runs are the ones below.
+
+### Optimize
+
+1. **Find what the system is for** and look at real outputs and records before its text: how soon the goal was reached, how good the result was, and what each step, check and call contributed.
+2. **Look for habits that look like care,** with [default-practices](specialists/default-practices.md). Many expensive mechanisms are one of them.
+3. **Rank what remains** with [signal](specialists/signal.md): keep the vital part, then remove, merge or compact the rest. Settle by code what has one right answer, and by judgment what does not.
+4. **Correct a copy** in one sitting and prove it with fresh runs of today's version, the corrected one and the control. The result has to stay as good. If it does not, what was removed was doing a job: find it and correct the rest.
+
+### Create
+
+1. **State the goal,** as ambitious as the person needs it, and the principles that govern it.
+2. **Write the flow** that reaches the goal, then the loops that correct it, and only then the mechanics they need. [monoagentic](specialists/monoagentic.md) decides what code, a structure or a judgment does, and [monoprompting](specialists/monoprompting.md) writes the prompts.
+3. **Build it** and prove the vital part first with fresh runs, then the whole.
+4. **Document it** from the finished flow: principles, flow, loops and mechanics, in that order. For a system that already exists, do only this step, from its real files and runs.
+
+### Before a release
+
+Evaluate every agentic system before releasing it, and put the comparison that matters most to its users in the release notes: the same request with the released version, the new one and the control. Name the models and how many runs there were, and say what did not improve.
+
+## Fresh runs
+
+A fresh run gives a new agent a request a real user would make, with one version of what is under test. The control gives another agent the same request with nothing under test, so you see what the version adds over the model alone.
+
+    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json          # what would run
+    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json --go     # runs it
+
+```json
+{
+  "hosts": {"sonnet": {"host": "claude", "model": "claude-sonnet-5-6", "effort": "medium"}},
+  "versions": {"today": {"text": "today.md"}, "corrected": {"text": "corrected.md"}},
+  "situations": {"weekly-report": {"request": "The user's own words.", "material": "expenses", "git": true}}
+}
+```
+
+- **A version** is a `text`, placed where the host reads its instructions, or a `setup`, the commands that install a feature or a system in the project, with its `source`, the folder they install from (`{{source}}` in a command). Paths are relative to the plan.
+- **Material** is a folder copied for each agent. Never leave in it the text under test or its history: `git` gives the project a history of one commit.
+- **Results** are saved beside the plan. `results/outputs.md` shows every output side by side, the control first, with the changes each agent made. Read the outputs themselves before judging.
+- **Confirm that what is under test reached the agent** before comparing anything. A host can ignore a file without saying so, and that run is only another control. The first time you use a host or a setup, ask one agent to quote the text without using tools.
+- **When an agent stops to ask,** answer in its same session as the user of that request would: `--reply weekly-report.today.sonnet "Yes."`. The record keeps your words. That it asked, and whether the question was needed, is part of the result.
+- **Earlier results are the baseline.** A run that has one is not repeated. After a correction name only what it was meant to fix: `--again weekly-report`. If the situation itself changes, its runs repeat by themselves.
+- **Models.** Use medium-size ones. They show what the text does by itself, and a stronger model can hide its defects. Leave alone a small error of an older or smaller model that does not change the result.
+- **Start with the fewest situations that could settle the decision.** A small task rarely shows excess; a new feature does.
+
+Agents work in the system's temporary folder, because a host also reads the instructions of every parent folder. The owner's personal instructions reach every run, the control included.
 
 ## Installation
 
-Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.2.0. The folder workflow has been exercised live. `run.mjs` is experimental. It has run live through a local `command` host; the built-in codex and claude adapters have only mock-host coverage.
+Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.3.0. The folder workflow has been exercised live. `run.mjs` is experimental. It has run live through a local `command` host; the built-in codex and claude adapters have only mock-host coverage. `fresh.mjs` has run live the same way, with Claude Sonnet 5.6.
 
 - **From the public repository.** `git clone https://github.com/LycurgusxLycurgus/bridge-eval.git`, then check out the release tag you intend to use. No account is needed. Never paste credentials into a trial.
-- **From a local checkout or copy.** Use it in place. Keep this folder at `core/bridge-eval` below a root you control: kits are written to `<root>/temporary/bridge-eval/<suite>` and `{{root}}` in a plan expands to that root. Systems kept elsewhere are named with plan variables, for example `"vars": {"systems": "{{root}}"}` overridden by `--var systems=/path/to/checkout`; a refresh reuses the recorded values. `{{evaluator}}` expands to this folder. Git is optional. It only adds the repository HEAD to the manifest and enables `requires.commit` checks.
+- **From a local checkout or copy.** Use it in place. Keep this folder at `core/bridge-eval` below a root you control: kits are written to `<root>/temporary/bridge-eval/<suite>` and `{{root}}` in a plan expands to that root. Systems kept elsewhere are named with plan variables, for example `"vars": {"systems": "{{root}}"}` overridden by `--var systems=/path/to/checkout`; a refresh reuses the recorded values. `{{evaluator}}` expands to this folder. `fresh.mjs` needs Git to show what each agent changed. For suites Git is optional: it adds the repository HEAD to the manifest and enables `requires.commit` checks.
 
-Check the installation with `npm test` (or `node --test`) in this folder. Give a session [start.md](start.md) to clone and run; the owner names the target and confirms once before launch. For a local checkout tell the session to follow `<checkout>/core/bridge-eval/README.md` as the maintainer; a private `start-local.md` here holding that path is ignored by Git. You provide the target system and its plan; Bridge-eval installs nothing into it.
+Check the installation with `npm test` (or `node --test`) in this folder. Give a session [start.md](start.md) to clone and run; the owner names the target. For a local checkout tell the session to follow `<checkout>/core/bridge-eval/README.md` as the maintainer; a private `start-local.md` here holding that path is ignored by Git. You provide the target system and its plan; Bridge-eval installs nothing into it.
 
-## Workflow
+## Suites
 
 Run locally from the root with Node 22+. The checkout is the installation. No global hook or secondary policy is needed. Read [the evaluation guide](GUIDELINES.md). Use a strong maintainer session. Keep trial and audit together on the model under test. Never silently substitute a model.
 
@@ -19,7 +82,7 @@ Where direct record access exists, the maintainer should use it automatically. O
 
 **Improve between trials.** Fix confirmed defects before the next affected trial. Investigate uncertain causes with a discriminating case. Schedule agreed changes by what the next trial can establish and by the migration cost of waiting. When each new project would add conversion work, introduce the new format early and test an existing project alongside a clean one. Preserve earlier evidence with its version.
 
-1. Inspect the target's entry point, actual release, policy, state, available records, roles and constraints. Identify the smallest observable result for each consequential behavior and what could imitate it. Distinguish a natural choice from a forced route. Preserve the original request.
+1. Inspect the target's entry point, actual release, policy, state, available records, roles and constraints. Identify the smallest observable result for each consequential behavior and what it would establish about the goal. Distinguish a natural choice from a forced route. Preserve the original request.
 2. Under temporary/bridge-eval choose a unique suite name. Resume an existing suite from active/ and archive/ before generating anything. For a new one write a local JSON plan following [the example](bridgecode.json). Adapt setup, audit focus, tasks and expected observations to this system. Use absolute installer paths or {{root}}. Prefer short, distinct cases and shared inputs. Cover recovery only where meaningful. Never require a judge to disagree. Name the exact target versions in `requires` (a JSON field and value, optionally a `commit` whose file at that commit must report the same version). Put local trial overrides in a case's `files`; they are copied into the project after installation and never change public defaults.
 3. Run `node core/bridge-eval/create.mjs path/to/plan.json`. A version or provenance mismatch refuses generation. Pass `--kind backend|fullstack|custom` to generate only the cases of the kind the owner chose; cases without a kind serve every kind and a custom case states its `rationale`. Pass `--hold` to prepare a held kit whose starter stops before setup and whose recorder refuses attempts. The kit keeps `plan.json` and a `manifest.json` with the evaluator version and revision, source checks and override hashes, copied into every attempt. Check the generated tasks and starter against the actual target. Give the user just the path to start-trial.md to paste in a clean disposable project. Never run the tested system in this maintainer checkout.
 4. On return, save the audit verbatim privately in reports/. Independently compare the first disputed decision with original records, output and host calls where available. For delegated work run `node core/bridge-eval/order.mjs times.json` on host launch times beside their prerequisite decisions. It returns UNKNOWN when a launch time is missing or lacks a zone. A later build receipt never substitutes for a launch. Check the expected observation against the task. Separate product and process verdicts. Save a distinct assessment with evidence, uncertainty, cause, scope and a check that could disprove the proposed fix. Request only missing decisive evidence.
@@ -52,8 +115,8 @@ When an app or another tool runs the trial, put its own records (process samples
 
 1. The owner names the target. The maintainer inspects it (entry point, release, editions, roles, installer) and writes a plan with proposed cases.
 2. The maintainer generates the kit, `--hold` if the target is not ready, and runs the dry run.
-3. The maintainer asks the owner **once**, in one message, to confirm the task kind, cases, model and effort of every role, limits, trial workspace and an optional standing acceptance in the owner's own words. A kit that has not run yet may be regenerated with the confirmed choices.
-4. After confirmation, `run.mjs --go` handles trial, same-session audit, independent assessment, recording, repair on a copy and retest automatically. Only decisions the plan cannot grant in advance (consent after a preview, a permission, hook trust) pause it. The owner answers them in their own words.
+3. The maintainer settles the task kind, cases, model and effort of every role, limits and trial workspace, and states them when starting. Ask the owner only about a choice with serious consequences, such as a cost they have given no sign of accepting.
+4. `run.mjs --go` handles trial, same-session audit, independent assessment, recording, repair on a copy and retest automatically. Choices inside the disposable project get an automatic answer. A permission, hook trust or a case that tests the owner's own decision pauses it. The owner answers them in their own words.
 5. At the end the maintainer reports `reports/summary.md`, the candidate patch and every stop, then waits. Applying a patch, publishing, committing and releasing remain the owner's decisions.
 
 ### Plan
@@ -66,10 +129,12 @@ Add an `automation` block to the plan. The manual starter keeps working beside i
   "assessor": {"byScope": {"low-medium":  {"host": "codex",  "model": "gpt-6.3-astra",   "effort": "low"},
                            "medium-high": {"host": "claude", "model": "claude-opus-5-5", "effort": "medium"}}},
   "repair":   {"source": "{{cheapgpt}}", "byScope": {"low-medium": {...}, "medium-high": {...}}},
-  "acceptance": {"mode": "owner"},
+  "acceptance": {"mode": "automatic"},
   "maxAttempts": 3, "maxLaunches": 60, "maxResumes": 4, "timeoutMinutes": 60
 }
 ```
+
+`acceptance` is `automatic` by default: Bridge-eval answers the choices and the acceptance of a disposable project itself, says that it is the one answering, and grants nothing outside the project. Use `owner` when the owner's decision is what the case tests, such as consent before publishing. Use `standing` to relay the owner's own words.
 
 Hosts are `codex`, `claude` or `command` (any executable that reads the launch request as JSON on stdin and prints JSON lines; see [hosts.mjs](hosts.mjs)). Every role names its model and, for codex and claude, its reasoning effort (`codex exec -c model_reasoning_effort=…`, `claude --effort …`). A host default is never assumed, and a reported model that differs is flagged. A role can be a single spec or `byScope` with one spec for `low-medium` and one for `medium-high`. A case's `scope` (default `medium-high`) picks its assessor. A repair runs at the wider of the case scope and the `SCOPE` line the assessor reports. With `repair`, every setup (and `final.setup`) installs from `{{candidate}}`. A case with `"scratch": true` gets `{{scratch}}`, a separate folder beside its project, for installer-only checks. The trial can write there and the assessor can read it. An optional `final` case runs once on the final candidate for consolidation. A `requires` entry with `repo` and `ref` reads its file from that Git ref, such as a release tag, so a missing tag keeps the kit held.
 
@@ -85,7 +150,7 @@ Run it from an ordinary terminal, outside any app that wraps the host CLIs. On W
 For each open case `run.mjs`:
 
 1. creates a new disposable project under `--workspace` (default the system temp folder, never inside the maintainer checkout) and launches the trial host there with `start-auto.md`, in the host's workspace sandbox;
-2. drives that one session through setup, the task and the same-session audit using the status line the starter requires. A decision (acceptance, consent), permission or activation request pauses the run with exit 3 and writes `owner-request.md`. Only the owner's own words, given through `--reply-file`, resume the same session, and they are kept verbatim in `owner.md`. A second activation or permission pause in a row goes back to the session with the earlier reply, once. A third ends the attempt as REVIEW. Decision pauses have no such limit. A plan may carry a `standing` acceptance in the owner's own words. It is relayed once per attempt and labelled as such. Maintainer agents never write owner replies;
+2. drives that one session through setup, the task and the same-session audit using the status line the starter requires. A permission or activation request, and any decision under `owner`, pauses the run with exit 3 and writes `owner-request.md`. Only the owner's own words, given through `--reply-file`, resume the same session, and they are kept verbatim in `owner.md`. A second activation or permission pause in a row goes back to the session with the earlier reply, once. A third ends the attempt as REVIEW. Decision pauses have no such limit. A plan may carry a `standing` acceptance in the owner's own words. It is relayed once per attempt and labelled as such. Maintainer agents never write owner replies, and an automatic answer is never presented as one;
 3. launches a separate assessor session, read-only, on the attempt folder (audit, raw host output, orchestrator launch times), the project, its scratch folder and, for a Codex trial, the Codex sessions folder where native child sessions are recorded. The assessor ends with `VERDICT`, `CLASS`, `REPAIR` and `SCOPE` lines. Code never upgrades a verdict: a missing audit, changed kit inputs, an assessor that wrote anything, a shared session, a substituted model or a garbled verdict all record REVIEW with the reason;
 4. records the attempt through the kit's `record.mjs --evidence`, so raw host records travel with it;
 5. for `REPAIR: system`, copies the current candidate, launches the repair host at the chosen scope in that copy only and retries the case on the new candidate. It stops a case at `maxAttempts`, when a repair yields no new candidate, or when the cause needs the maintainer (test, environment, unknown). It stops everything at `maxLaunches`, at `--max-cost` (reported costs only; unknown costs are counted, never treated as zero), if a host executable is missing or refused, or if the original source changes;

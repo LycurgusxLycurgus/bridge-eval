@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- Four modes: `--feature`, `--full`, `--optimize` and `--create`. The maintainer works autonomously and returns once.
+- `fresh.mjs` gives a natural request to new agents, one per version of a prompt, feature or system, with a control that gets nothing. Results are kept as the baseline, and after a correction only what is named runs again. `--reply` answers an agent that stopped to ask.
+- Release notes carry the comparison that matters most to users, with its models, its number of runs and what did not improve.
+- `prompt-correction` is a new specialist: how to correct a prompt from its output until a fresh agent delivers what its user needs.
+- Automated suites answer the choices of a disposable project by themselves, labelled as automatic. `"acceptance": {"mode": "owner"}` keeps the pause. Permissions still pause.
+- The other specialists follow two reasons to run something: it is needed and nobody has seen it work yet, or it is failing. Once something works, the cheapest check keeps it.
+
 ## 1.2.0
 
 - The three starters share one environment check. The tested agent treats statements about its host as claims, probes each need, adapts or stops, and records the result in ENVIRONMENT.json.

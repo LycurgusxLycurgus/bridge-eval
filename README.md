@@ -2,20 +2,20 @@
 
 When an agent finishes a task, what tells you the system worked? A passing result can hide a missing review, an unnecessary retry or a check that would pass the wrong answer.
 
-Bridge-eval helps you find those gaps, repair the system and repeat the same trial. Every attempt stays available for comparison.
+Bridge-eval helps you find those gaps, correct them and prove the correction. New agents get the same request a real user would make: one with today's version, one with the corrected version and one with nothing, so you can see what your system adds over the model alone.
 
-## Start an evaluation
+## Start
 
-Give [the starter](core/bridge-eval/start.md) to your maintainer agent and name the system you want to evaluate. Use Node 22 or newer. No dependencies are required.
+Give [the starter](core/bridge-eval/start.md) to a strong agent and tell it what you want. Use Node 22 or newer and Git. No dependencies are required.
 
-1. The maintainer inspects the system and prepares a small set of trials.
-2. You run one starter in a clean project and bring the audit back.
-3. The maintainer checks the evidence, archives passing cases and repeats repaired cases.
-4. A final trial checks whether consolidation kept the same protection.
+| Say | To |
+|---|---|
+| `--feature` | test one prompt, behavior or part, and correct it |
+| `--full` | evaluate a whole agentic system |
+| `--optimize` | get the same result, or a better one, from less |
+| `--create` | design a new agentic system, or document one that exists |
 
-Before each task, the tested agent checks what the instructions say about its environment. It adapts when they are wrong and stops when a real requirement is missing.
-
-Bridge-eval also supports a folder handoff between sessions and an experimental automated runner. Choose backend, full-stack or custom tasks and confirm the models, workspace and limits before launch. You control project trust, permissions and acceptance. Keep generated trial records private.
+The agent works by itself on copies and comes back once, with the outputs, the changes and its recommendation. Nothing you use changes, and nothing is published, without your approval. Permissions always wait for you. Keep generated trial records private.
 
 [Maintainer instructions](core/bridge-eval/README.md) · [Evaluation guide](core/bridge-eval/GUIDELINES.md) · [Example plan](core/bridge-eval/bridgecode.json)
 

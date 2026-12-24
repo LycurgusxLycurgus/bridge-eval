@@ -4,8 +4,9 @@
 // new disposable project through the trial host, gathers the same-session audit, launches a
 // separate assessor, records the attempt, repairs a copy of the system and retries within the
 // plan's bounds, then reruns passes made stale by a repair and writes a consolidated summary.
-// Owner decisions, permissions and activation are never simulated: the run pauses (exit 3) until
-// the owner's verbatim reply arrives through --reply-file. The original source is never edited;
+// Choices inside the disposable project get an automatic answer, labelled as such, unless the plan
+// says otherwise. Permissions and activation pause the run (exit 3) until the owner's verbatim reply
+// arrives through --reply-file. The original source is never edited;
 // a repaired candidate is offered to the owner as reports/candidate.patch. Assessor and repair may
 // name one model per scope (low-medium, medium-high): a case's scope picks its assessor, and a
 // repair runs at the wider of the case scope and the scope the assessor reports.
@@ -54,8 +55,8 @@ if (!go) {
   const blocked = JSON.stringify(roles).match(/NOT FOUND|REFUSED/) ? 'A host executable is missing or refused (see roles). Fix that before --go.' : null;
   console.log(JSON.stringify({dryRun: true, kit, open: caseIds().map(id => ({id, scope: scopeOf(id), scratch: !!caseOf(id).scratch})), final: plan.final ? {scope: scopeOf('final')} : null,
     workspace, limits, roles, blocked,
-    acceptance: auto.acceptance?.mode || 'owner',
-    never: ['bypass permissions', 'simulate owner replies', 'edit the original source', 'publish, push or commit'],
+    acceptance: auto.acceptance?.mode || 'automatic',
+    never: ['bypass permissions', 'present an automatic answer as the owner\'s words', 'edit the original source', 'publish, push or commit'],
     next: 'Rerun with --go to launch these hosts and spend within the limits above.'}, null, 1));
   process.exit(0);
 }
@@ -116,6 +117,7 @@ function hostLaunch(role, spec, req, a) {
   save();
   return r;
 }
+const AUTOMATIC = 'Yes, continue. Bridge-eval gives this answer automatically because this project is disposable. Where you offered options, take the one you recommend; where you asked for acceptance, accept if the result does what the task asked. This covers this project only. It grants no permission, and nothing may be published, sent or changed outside this folder.';
 const statusOf = t => (t.match(/BRIDGE-EVAL-STATUS:\s*([A-Z_]+)\s*$/) || [])[1] || null;
 const strip = t => t.replace(/\n?BRIDGE-EVAL-STATUS:\s*[A-Z_]+\s*$/, '').trim();
 const fillPrompt = (t, a) => t.replaceAll('{{case}}', a.case).replaceAll('{{candidate}}', (a.candidate || '(no candidate)').replaceAll('\\', '/'))
@@ -156,6 +158,13 @@ function drive(a) {
       a.standingUsed = true; a.resumes++;
       fs.appendFileSync(path.join(a.dir, 'owner.md'), `## ${now()} · standing decision from the plan (manifest ${manifest.automation.acceptance.grant})\n\n${auto.acceptance.grant}\n\n`);
       a.prompt = `Standing owner decision, written by the owner in the plan before this run and relayed verbatim by Bridge-eval:\n\n"${auto.acceptance.grant}"\n\nIt applies only where its words apply. Any other decision still needs the owner: report it and stop with AWAITING_DECISION.`;
+      continue;
+    }
+    // The default for a disposable project. The answer says whose it is and grants nothing outside the project.
+    if (st === 'AWAITING_DECISION' && (auto.acceptance?.mode || 'automatic') === 'automatic' && a.session && more) {
+      a.resumes++;
+      fs.appendFileSync(path.join(a.dir, 'owner.md'), `## ${now()} · automatic answer by Bridge-eval, not the owner's words\n\nThe session asked:\n\n${strip(r.text)}\n\nAnswer:\n\n${AUTOMATIC}\n\n`);
+      a.prompt = AUTOMATIC;
       continue;
     }
     const kind = {AWAITING_DECISION: 'decision', AWAITING_PERMISSION: 'permission', AWAITING_ACTIVATION: 'activation'}[st];
