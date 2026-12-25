@@ -105,6 +105,8 @@ function hostLaunch(role, spec, req, a) {
   if (!r0Checked.has(spec.host + spec.command?.[0])) { r0Checked.add(spec.host + spec.command?.[0]);
     if (spec.host !== 'command') { let f; try { f = resolveCommand(spec.host).file; } catch (e) { throw new Stop(e.message); } if (!f) throw new Stop(`${spec.host} was not found on PATH`); } }
   state.launches++;
+  const who = `${role} ${spec.host} ${spec.model} ${spec.effort ?? '-'}${req.scope ? ' (' + req.scope + ')' : ''}`;
+  state.byRole = {...state.byRole, [who]: (state.byRole?.[who] || 0) + 1};
   const n = (a.launches.length + 1), r = launch(spec, req, {timeoutMs: limits.timeoutMs});
   fs.writeFileSync(path.join(a.dir, `launch-${n}-${role}.jsonl`), r.stdout);
   if (r.stderr) fs.appendFileSync(path.join(a.dir, 'stderr.log'), `--- launch ${n} ${role} ${r.launchedAt}\n${r.stderr}\n`);
@@ -300,7 +302,7 @@ function summarize() {
   let patch = null;
   const c0 = state.candidates[0];
   if (c0 && state.current !== 'c0') {
-    const d = spawnSync('git', ['diff', '--no-index', '--binary', c0.dir, candidateDir()], {encoding: 'utf8'});
+    const d = spawnSync('git', ['diff', '--no-index', '--no-prefix', '--binary', 'c0', state.current], {cwd: path.join(kit, 'candidates'), encoding: 'utf8'});
     if (d.status === 1) { patch = path.join(reports, 'candidate.patch'); fs.writeFileSync(patch, d.stdout); }
   }
   const cases = Object.fromEntries(Object.entries(state.cases).map(([id, c]) => [id, {status: c.status, attempts: c.attempts, passedOn: c.passedOn || null,
@@ -313,8 +315,7 @@ function summarize() {
     friction: Object.values(state.cases).flatMap(c => c.history).reduce((s, h) => ({permissionDenials: s.permissionDenials + h.friction.permissionDenials,
       decision: s.decision + h.friction.pauses.decision, permission: s.permission + h.friction.pauses.permission, activation: s.activation + h.friction.pauses.activation}),
       {permissionDenials: 0, decision: 0, permission: 0, activation: 0}),
-    models: Object.entries([...Object.values(state.cases).flatMap(c => c.history), ...Object.values(state.final).flatMap(f => f.last ? [f.last] : [])]
-      .flatMap(h => h.launches).reduce((m, l) => { const k = `${l.role} ${l.host} ${l.model} ${l.effort ?? '-'}${l.scope ? ' (' + l.scope + ')' : ''}`; m[k] = (m[k] || 0) + 1; return m; }, {})).map(([k, n]) => `${k}: ${n}`),
+    models: Object.entries(state.byRole || {}).map(([k, n]) => `${k}: ${n}`),
     stops: state.stops, pending: state.pending ? {case: state.pending.case, kind: state.pending.kind} : null,
     ownerDecisions: [...(patch ? [`Review and apply ${patch} to ${source} yourself, or discard it. Bridge-eval never applies it.`] : []),
       ...(state.pending ? [`Answer ${path.join(state.pending.dir, 'owner-request.md')} in your own words, then rerun with --go --reply-file.`] : []),

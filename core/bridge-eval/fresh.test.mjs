@@ -25,6 +25,7 @@ test('control, saved baseline, and only what is asked again after a correction',
     return {...p, seen: fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').sort() : []}; };
   const get = id => JSON.parse(fs.readFileSync(path.join(d, 'results', id + '.json'), 'utf8'));
 
+  put('project/GUIDE.md', 'left behind'); assert.match(run().stderr, /the control would read it/); fs.rmSync(path.join(d, 'project', 'GUIDE.md'));
   const dry = run(); assert.equal(JSON.parse(dry.stdout).run.length, 4); assert.deepEqual(dry.seen, []);
   const first = run('--go'); assert.equal(first.status, 0, first.stderr + first.stdout);
   assert.deepEqual(first.seen, ['first', 'first', 'nothing', 'nothing']);

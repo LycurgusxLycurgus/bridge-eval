@@ -1,0 +1,127 @@
+<System> · Core flow
+<version · date · as built, or design>
+<fundamental, or derived from <parent> by changing <one thing>>
+
+<The question this system answers, as its user would ask it>
+
+<What goes wrong without it. Then what it does about it. Two short paragraphs.>
+
+================================================================================
+# 0. THE PRINCIPLES
+================================================================================
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ <SHORT NAME>         <What to choose, and why. One to three lines.>          │
+│                                                           (<idea behind it>) │
+│                                                                              │
+│ <SHORT NAME>         <...>                                                   │
+│                                                                      (<...>) │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+## 0.1 Definitions
+
+<Group: people and parts · the goal · the work · the phases>
+- <TERM>        <what it is, and what it changes for the reader>
+
+## 0.2 Costs
+
+    cost   action                          when it is worth it
+    ─────  ──────────────────────────────  ─────────────────────────────────────
+     0     <...>                           <...>
+     $$$   <an expensive loop>             <what has to be true to pay for it>
+
+## 0.3 Decisions
+
+    kind            who settles it                  example here
+    ──────────────  ──────────────────────────────  ────────────────────────────
+    deterministic   code                            <...>
+    hybrid          facts from code, a decision     <...>
+                    from a model, a reason kept
+    judgment        a model or the user             <...>
+
+              <the question this system asks most often>
+                    ┌──────────────┼──────────────┐
+                    ▼              ▼              ▼
+                <answer>       <answer>       <answer>
+              <what follows>  <what follows>  <what follows>
+
+================================================================================
+# 1. THE FUNDAMENTAL FLOW
+================================================================================
+
+    <whole map: entry ─▶ routes ─▶ states ─▶ endings, with the way back drawn>
+
+## 1.1 <STATE>: <its aim in a few words>
+
+    ┌─ <STATE> ─────────────────────────────────────────────────────────────────┐
+    │ 1 <STEP>        <what it settles>                                         │
+    │ 2 <STEP>        <...>                                                     │
+    └───────────────────────────────────────────────────────────────────────────┘
+
+1. <Step>. <How it is done, with its command or form, and why where it is not
+   evident.>
+2. <Step>. <...>
+
+Leaves when: <condition, and the command that leaves>. Records: <what is kept>.
+
+================================================================================
+# 2. THE FUNDAMENTAL LOOP: <step → step → step>
+================================================================================
+
+    <close-up of one attempt, every branch labelled and ending somewhere>
+
+## 2.1 <STEP>
+
+- What: <...>
+- When: <...>
+- How: <the command, the form, what a good answer looks like>
+- Leaves: <what is kept, and where it goes next>
+
+## 2.x <A LOOP INSIDE THE LOOP, such as finding a cause>
+
+    <its own close-up>
+
+1. <STEP>. <...>
+
+## 2.y <THE FORM THE SYSTEM FILLS MOST, field by field>
+
+================================================================================
+# 3. THE FUNDAMENTAL MECHANICS
+================================================================================
+
+## 3.1 What each part is
+
+    part            kind            cost    what it is for
+    ──────────────  ──────────────  ─────   ────────────────────────────────────
+
+## 3.2 <A mechanism the reader must understand to operate the system>
+
+================================================================================
+# 4. WHAT THE ENGINE ENFORCES
+================================================================================
+
+    refusal                        what releases it                kind
+    ─────────────────────────────  ──────────────────────────────  ─────────────
+
+<What it leaves to judgment, and who judges.> <Its limits: what it cannot see.>
+
+================================================================================
+# 5. NEW PROJECT AND ADOPTION
+================================================================================
+
+    <STEP ─▶ STEP ─▶ first task ─▶ decide whether it helps>
+
+1. <STEP>. <the exact command, and how to know it worked>
+
+================================================================================
+# 6. APPENDIX: EVIDENCE AND LIMITS
+================================================================================
+
+Marks: [real run] an agent on a whole request · [test] a program or a guard used
+directly · [simulation] a participant or an input supplied by the tester ·
+[owner] a decision of the owner · [conjecture] reasoned, not observed. Marks
+combine.
+
+## 6.1 What was run
+## 6.2 What supports each part
+## 6.3 What has not been seen

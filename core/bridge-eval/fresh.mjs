@@ -33,6 +33,9 @@ for (const [n, v] of Object.entries(plan.versions)) {
 for (const [n, s] of Object.entries(plan.situations)) {
   if (typeof s.request !== 'string' || !s.request.trim()) throw Error(`situations.${n}: write the request`);
   if (s.material && !fs.existsSync(at(s.material))) throw Error(`situations.${n}: ${s.material} does not exist`);
+  // The control would read it too, and a useful text would look as if it added nothing.
+  if (s.material && Object.values(plan.versions).some(v => v.text)) for (const h of Object.values(plan.hosts))
+    if (fs.existsSync(path.join(at(s.material), guide(h)))) throw Error(`situations.${n}: the material already has ${guide(h)}, and the control would read it. Take it out of the material`);
 }
 
 const noGit = f => path.basename(f) !== '.git';
@@ -72,7 +75,7 @@ async function run(j) {
   for (let turn = 1; turn <= 3; turn++) {   // a host that ends without an answer starts again on a clean copy
     room = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')); dir = path.join(room, 'project'); before = path.join(room, 'before');
     fs.mkdirSync(dir); if (s.material) fs.cpSync(at(s.material), dir, {recursive: true, filter: noGit});
-    if (v?.text) { const g = path.join(dir, guide(h)); if (fs.existsSync(g)) throw Error(`${j.situation}: the material already has ${guide(h)}`); fs.copyFileSync(at(v.text), g); }
+    if (v?.text) fs.copyFileSync(at(v.text), path.join(dir, guide(h)));
     const git = (...a) => { const p = spawnSync('git', ['-c', 'user.name=Project', '-c', 'user.email=project@example.invalid', '-c', 'core.autocrlf=false', ...a], {cwd: dir, encoding: 'utf8'}); if (p.status) throw Error('git ' + a[0] + ': ' + p.stderr); };
     if (s.git) git('init', '-q');
     for (const [cmd, ...args] of v?.setup || []) { const p = spawnSync(cmd, args.map(a => a.replaceAll('{{source}}', at(v.source))), {cwd: dir, encoding: 'utf8'}); if (p.status !== 0) throw Error(`${j.version} setup failed: ${cmd} ${args.join(' ')}\n${p.stderr || p.stdout || p.error}`); }

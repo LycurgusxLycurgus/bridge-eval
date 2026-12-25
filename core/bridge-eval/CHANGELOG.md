@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+
+- `--create` documents a system, new or existing, in two documents: a core flow that someone can operate from, and an architecture organized by the problems it solves. Two new specialists say how to write them.
+- Two forms hold their shape. The agent copies a form to its place and fills it in.
+- The agent uses the system before describing it, so the document says what the system does.
+- A new document goes where it was asked for. Existing files are still changed only on copies.
+- A trial of a text is refused when its material already holds the host's instructions file. Before, the control read that file, and a useful text could look as if it added nothing.
+- The patch of a repaired system applies with plain `git apply`.
+- The folder handoff accepts plan variables and plans without `requires`.
+- The summary counts repair launches under their role.
+
 ## 1.3.0
 
 - Four modes: `--feature`, `--full`, `--optimize` and `--create`. The maintainer works autonomously and returns once.

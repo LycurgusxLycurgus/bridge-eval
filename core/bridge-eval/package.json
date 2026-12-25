@@ -1,6 +1,6 @@
 {
   "name": "bridge-eval",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Maintainer kit for evaluating agentic systems: source-checked trial starters, automated isolated trials with independent assessment, bounded repair and retrial, read-only audits and archived attempts.",
   "type": "module",
