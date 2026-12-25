@@ -50,7 +50,7 @@ test('kind selection, automation validation and the automated starter', t => {
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), new RegExp(s.src.replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), /Task kind: Pure backend/);
   const m = JSON.parse(fs.readFileSync(path.join(s.kit, 'manifest.json'), 'utf8'));
-  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'automatic'); assert.equal(m.evaluator.version, '1.3.0');
+  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'automatic'); assert.equal(m.evaluator.version, '1.4.0');
   const bad = (plan, re, ...a) => { const x = setup(t, {plan}); assert.match(x.create(...a).stderr, re); };
   bad({cases: [{id: '01-a', kind: 'custom', setup: 'x {{candidate}}', task: 't', observe: 'o'}]}, /custom case states why/);
   bad({}, /No case matches/, '--kind', 'custom');
@@ -108,7 +108,10 @@ test('owner pause, verbatim reply, REVIEW, repair on a copy, retrial PASS, final
   assert.equal(sum.final.final.verdict, 'PASS');
   assert.equal(sum.friction.decision, 1);
   assert.equal(sum.budget.reportedCostUsd > 0, true);
-  assert.ok(sum.candidate.patch && fs.readFileSync(sum.candidate.patch, 'utf8').includes('fix.txt'));
+  const target = path.join(s.mock, 'apply'); fs.cpSync(s.src, target, {recursive: true});
+  const applied = spawnSync('git', ['apply', sum.candidate.patch], {cwd: target, encoding: 'utf8', env: {...process.env, GIT_CEILING_DIRECTORIES: s.mock}});
+  assert.equal(applied.status, 0, applied.stderr); assert.ok(fs.existsSync(path.join(target, 'fix.txt')), 'the patch applies to the original');
+  assert.equal(sum.models.reduce((n, m) => n + +m.split(': ').pop(), 0), sum.budget.launches, 'every launch has its role');
   assert.match(fs.readFileSync(path.join(s.kit, 'reports', 'summary.md'), 'utf8'), /Bridge-eval never applies it/);
 });
 

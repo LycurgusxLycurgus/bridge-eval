@@ -1,4 +1,4 @@
-# Bridge-eval 1.3.0 · maintainer instructions
+# Bridge-eval 1.4.0 · maintainer instructions
 
 ## Flow
 
@@ -31,7 +31,7 @@ With no mode named, take the narrowest one that answers the request.
 1. **State the goal,** as ambitious as the person needs it, and the principles that govern it.
 2. **Write the flow** that reaches the goal, then the loops that correct it, and only then the mechanics they need. [monoagentic](specialists/monoagentic.md) decides what code, a structure or a judgment does, and [monoprompting](specialists/monoprompting.md) writes the prompts.
 3. **Build it** and prove the vital part first with fresh runs, then the whole.
-4. **Document it** from the finished flow: principles, flow, loops and mechanics, in that order. For a system that already exists, do only this step, from its real files and runs.
+4. **Document it** from the finished flow, in two documents. [core-flow](specialists/core-flow.md) explains how the work proceeds, and it comes first. [problems-and-architecture](specialists/problems-and-architecture.md) explains why each part exists and how it is built. For a system that already exists, do only this step, from its real files and from using it. This is work for a capable model: in the trials of 1.4 Claude Sonnet 5.6 followed the forms, and GPT-6.1 Terra at medium effort compressed them. A new document goes where the owner asked for it. If one is already there, leave it and show the new one beside it.
 
 ### Before a release
 
@@ -65,7 +65,7 @@ Agents work in the system's temporary folder, because a host also reads the inst
 
 ## Installation
 
-Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.3.0. The folder workflow has been exercised live. `run.mjs` is experimental. It has run live through a local `command` host; the built-in codex and claude adapters have only mock-host coverage. `fresh.mjs` has run live the same way, with Claude Sonnet 5.6.
+Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.4.0. The folder workflow has been exercised live. `run.mjs` is experimental. It has run live through a local `command` host; the built-in codex and claude adapters have only mock-host coverage. `fresh.mjs` has run live the same way, with Claude Sonnet 5.6.
 
 - **From the public repository.** `git clone https://github.com/LycurgusxLycurgus/bridge-eval.git`, then check out the release tag you intend to use. No account is needed. Never paste credentials into a trial.
 - **From a local checkout or copy.** Use it in place. Keep this folder at `core/bridge-eval` below a root you control: kits are written to `<root>/temporary/bridge-eval/<suite>` and `{{root}}` in a plan expands to that root. Systems kept elsewhere are named with plan variables, for example `"vars": {"systems": "{{root}}"}` overridden by `--var systems=/path/to/checkout`; a refresh reuses the recorded values. `{{evaluator}}` expands to this folder. `fresh.mjs` needs Git to show what each agent changed. For suites Git is optional: it adds the repository HEAD to the manifest and enables `requires.commit` checks.

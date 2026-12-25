@@ -35,6 +35,12 @@ test('the three starters share one environment step and give no host order', t =
   }
 });
 
+test('a folder handoff takes plan variables and a plan without requires', t => {
+  const s = setup(t, {requires: [], vars: {systems: '{{root}}/systems'}, cases: [{id: '01-a', setup: 'install {{systems}}/tiny', task: 'do it', observe: 'works'}]});
+  assert.equal(s.create().status, 0); const f = s.folders(); assert.equal(f.status, 0, f.stderr);
+  const text = s.starters()[2]; assert.match(text, /install \S.*\/systems\/tiny/); assert.doesNotMatch(text, /{{|verify\.mjs/);
+});
+
 test('an existing plan with only an activation text generates, and that text appears as a claim', t => {
   const activation = 'Expect the hook line ACTIVE before the task.\nClose Codex and reopen.';
   const s = setup(t, {activation}); assert.equal(s.create().status, 0); assert.equal(s.folders().status, 0);

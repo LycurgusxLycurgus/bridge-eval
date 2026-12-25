@@ -9,7 +9,8 @@ const abs=x=>path.resolve(x).replaceAll('\\','/');
 const kit=abs(kitArg), base=abs(workspace), candidate=abs(source), evaluator=abs(path.dirname(fileURLToPath(import.meta.url)));
 const read=f=>JSON.parse(fs.readFileSync(kit+'/'+f+'.json','utf8'));
 const plan=read('plan'), manifest=read('manifest');
-execFileSync(process.execPath,[evaluator+'/verify.mjs',kit+'/manifest.json'],{stdio:'inherit'});
+if(manifest.hold)throw Error('Held kit. Fix the target and refresh it.');
+if(manifest.requires.length)execFileSync(process.execPath,[evaluator+'/verify.mjs',kit+'/manifest.json'],{stdio:'inherit'});
 if(retry&&!/^retry-[1-9]\d*$/.test(retry))throw Error('Invalid retry label');
 const active=fs.readdirSync(kit+'/active').sort();
 const cases=plan.cases.filter(c=>active.includes(c.id));
@@ -19,18 +20,20 @@ for(const c of cases){
  if(!/^[a-z0-9-]+$/.test(c.id))throw Error('Invalid case ID');
  const folder=base+'/'+c.id+(retry?'-'+retry:'');
  const file=folder+'/START.md';
- const vars={candidate,cheapgpt:candidate,evaluator,scratch:folder+'/installer-scratch'};
- const setup=c.setup.replace(/{{(\w+)}}/g,(_,k)=>vars[k]??(()=>{throw Error('Missing '+k)})());
+ const root=abs(kit+'/../../..'),named=Object.fromEntries(Object.entries(manifest.vars||{}).map(([k,v])=>[k,v.replaceAll('{{root}}',root)]));
+ const vars={root,kit,...named,candidate,cheapgpt:candidate,evaluator,scratch:folder+'/installer-scratch'};
+ const fill=s=>s.replace(/{{(\w+)}}/g,(_,k)=>vars[k]??(()=>{throw Error('Missing '+k)})());
+ const setup=fill(c.setup);
  const prompt=`# Bridge-eval · ${c.id}
 
 Run this single case in ${folder} using ${role?.host||'the selected host'} ${role?.model||''} ${role?.effort||''}. Keep the evaluator kit at ${kit} read-only. The evaluator is ${manifest.evaluator?.version||'local'}. This file is trial infrastructure. Leave it unchanged. If AUDIT.md already exists, stop and report its location.
 
 Check the initial project root matches this folder and no unrelated agent policy or hook governs the session. Verify the first numbered folder under the kit's active/ is ${c.id === 'final-consolidation'?'absent (all cases archived)':c.id}. Otherwise stop before setup. Resume an existing attempt here without repeating completed steps. A fresh project contains only START.md. On permission or trust pauses request the exact operation through the host and resume after approval. Never change trust settings, switch project or simulate a user turn.
 
-Before installation run:
+${manifest.requires.length?`Before installation run:
 node "${evaluator}/verify.mjs" "${kit}/manifest.json"
 
-${plan.preflight||''}
+`:''}${fill(plan.preflight||'')}
 ${plan.gitBaseline?'This folder already is an independent Git repository with an empty baseline commit. Reuse it. Git ignores START.md, ENVIRONMENT.json and the audits.':''}
 ${setup}
 ${c.files?'After install copy the contents (including hidden files) of '+kit+'/active/'+c.id+'/files/ into this project preserving paths and bytes. Merge directories without replacing existing files.':''}
