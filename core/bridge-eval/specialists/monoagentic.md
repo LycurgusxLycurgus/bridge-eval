@@ -71,22 +71,6 @@ Apply requisite instruction in both directions: **over-prompting** adds rules, f
 
 Where execution spans sessions, separate active task state from confirmed reusable knowledge. Preserve enough to resume from observed state rather than reconstructing an absent conversation. A compact **turn reminder** may help long or interrupted sessions; when needed, it points to the authoritative artifacts and preserves the identity, current operating discipline, user authority, and few obligations most likely to be missed. It does not replace the full specification, and its length follows the actual runtime and reading constraints. Include executable tooling, configuration, test suites, and additional design documents only when the operating system needs them.
 
-### Apply this first
-
-Always begin `FLOW` with **Apply this first**; it is part of that section, not one of its own. In a prompt without `FLOW`, put it right after the introduction. A model attends most to the beginning of a prompt, and reading a long prompt does not make it apply it. This opening turns the prompt into the agent's next actions. It has two parts:
-
-1. **Read, step back, act.** The agent first reads what already exists for the task: the person's words, the material and the results so far. Only after reading, and before it produces, runs or changes anything, it writes one short paragraph: a step back that plans what it is going to do. Written before reading, it has nothing to think about; written after the first run, it comes too late to decide whether that run was needed. It stays out of the deliverable, and when the prompt already asks for an analysis before acting, it is that analysis, not a second one. The paragraph says:
-   - the goal the person needs reached;
-   - what is already established and still holds;
-   - what the goal still lacks, or nothing;
-   - what the agent's habit would do here, and whether the goal needs it;
-   - what it will do, and what will show that the goal was reached.
-
-   Then it does what is lacking: whole when one sitting holds it, otherwise its vital part whole. When nothing is lacking, it answers.
-2. **The practices that carry the others.** Rank the prompt's laws by how much of the result depends on each, and name the vital few that, once applied, make the rest follow. Write each one as the action it asks for, with its reason when the action alone could be misread, so the agent can act on it without searching the prompt. Keep the law's own name.
-
-Write both parts in the terms of the prompt's own task: what there is to read, what counts as established and what shows the goal reached are different when the work is to build, to write, to judge or to decide. Keep the opening short enough to be held at once; everything else stays in its section.
-
 ### Self-contained system contract
 
 **Self-contained means operationally complete at the delivery boundary.** Assume a new authorized agent receives only the delivered system package, its explicitly declared runtime inputs, and the tools or services that the package identifies as prerequisites. It does not receive the design conversation, the designer's memory, earlier versions, or unstated conventions. From that package it must be able to establish the goal and completion conditions; identify its role, authority, inputs, outputs and environmental assumptions; discover the actual tool interfaces and state ownership; choose a permitted action; interpret evidence; handle relevant failures; and know when to ask the user, stop, or hand off. If an item is essential but supplied by an external system, identify its precise source, required availability, and failure behavior rather than treating the dependency as implicit.

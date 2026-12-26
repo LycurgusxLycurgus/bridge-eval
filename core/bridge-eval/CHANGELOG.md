@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0
+
+- `--prompt-correction` is a fifth mode. It finds out whether a prompt makes a model do its work better than the same model does alone, corrects it at most twice and keeps the proof. `prompt-test` is its process.
+- `blind.mjs` gives each answer and the control's to two judges, without saying which is which and in opposite orders, counts their verdicts and says whether the prompt meets the bar.
+- `fresh.mjs` can send a `prompt` in the message, as a person would. With `next`, a fresh agent uses what the first one wrote, so a prompt that makes prompts is judged by its final result.
+- `"clean": true` starts a host without personal settings, memory, connectors or tools, except for the few that Codex always keeps. `"clean": "tools"` leaves the host's own tools.
+- `fresh.mjs --control` runs only the control, to see what the model does by itself before testing anything. Each record keeps the exact message that was sent.
+- `fresh.mjs` and `blind.mjs` have run live with the built-in claude and codex adapters.
+- `signal`, `monoprompting`, `bertram-gilfoyle` and `default-practices` are corrected by their own tests. They and `monoagentic` no longer open with "Apply this first".
+- `prompt-proofs/` keeps what Bridge-eval's tested specialists were seen doing, with the answers and what is still weak.
+
 ## 1.4.0
 
 - `--create` documents a system, new or existing, in two documents: a core flow that someone can operate from, and an architecture organized by the problems it solves. Two new specialists say how to write them.

@@ -1,0 +1,42 @@
+{
+ "1": {
+  "id": "dentist.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "2": {
+  "id": "meetings.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "3": {
+  "id": "flowers.terra",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "4": {
+  "id": "meetings.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "5": {
+  "id": "essays.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "6": {
+  "id": "flowers.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "7": {
+  "id": "dentist.terra",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "8": {
+  "id": "essays.terra",
+  "a_one": "w",
+  "b_one": "n"
+ }
+}

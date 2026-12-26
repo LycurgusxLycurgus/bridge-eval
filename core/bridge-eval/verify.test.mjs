@@ -6,6 +6,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+const {version: VERSION} = JSON.parse(fs.readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 
 test('trial verifies approved bytes without Git and rejects changed or held inputs', t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(),'bridge eval '));
@@ -68,13 +69,13 @@ test('extracted core without Git: source check, hold, refresh, REVIEW, repair, P
   assert.equal(refreshed.status,0,refreshed.stderr);
   const m = JSON.parse(fs.readFileSync(manifest,'utf8'));
   assert.equal(m.hold,null);
-  assert.equal(m.evaluator.version,'1.4.0');
+  assert.equal(m.evaluator.version,VERSION);
   assert.equal(m.evaluator.repositoryHead,'unknown');
   const starter = fs.readFileSync(path.join(kit,'start-trial.md'),'utf8');
   assert.ok(starter.includes(`node "${path.join(dir,'verify.mjs').replaceAll('\\','/')}" "${kit.replaceAll('\\','/')}/manifest.json"`));
   assert.ok(starter.includes(root.replaceAll('\\','/')+'/target'));
   assert.match(starter,/cfg\/roles\.json to cfg\/roles\.json/);
-  assert.match(fs.readFileSync(path.join(kit,'audit-prompt.md'),'utf8'),/Bridge-eval 1\.4\.0, kit revision/);
+  assert.ok(fs.readFileSync(path.join(kit,'audit-prompt.md'),'utf8').includes(`Bridge-eval ${VERSION}, kit revision`));
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(kit,'active','01-defect','files','cfg','roles.json'),'utf8')),{seat:'A'});
   assert.equal(node([path.join(dir,'verify.mjs'),manifest]).status,0);
   assert.match(node([path.join(dir,'create.mjs'),'plan.json']).stderr,/EEXIST/);

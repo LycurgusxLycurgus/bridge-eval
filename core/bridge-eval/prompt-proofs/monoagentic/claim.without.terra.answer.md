@@ -1,0 +1,13 @@
+**Verdict: Misleading.** A daily glass of red wine has not been shown to protect the heart. Some studies have found that moderate drinkers have lower rates of heart disease, but those findings do not establish that wine caused the difference. The American Heart Association recommends against starting to drink for potential health benefits. [American Heart Association](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/alcohol-and-heart-health)
+
+I checked the claim in three parts, looking for evidence on both sides:
+
+1. **Do moderate drinkers have better heart outcomes?** Some observational studies have found an association with lower coronary heart disease risk. But moderate drinkers can differ from nondrinkers in diet, exercise, income and other factors. A genetic study of approximately 371,000 adults challenged a protective interpretation, although that method also relies on assumptions. **Judgment: an association exists in some studies; a protective effect remains unproven.** [AHA scientific statement](https://www.ahajournals.org/doi/abs/10.1161/CIR.0000000000001435); [2022 genetic study](https://pubmed.ncbi.nlm.nih.gov/35333364/)
+
+2. **Does red wine offer special protection?** Red wine contains antioxidants, which makes the idea plausible, but it has not been established that drinking it improves heart health. Those compounds are also available in foods such as grapes and blueberries. **Judgment: unproven.** [American Heart Association](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/alcohol-and-heart-health)
+
+3. **Would a daily glass improve overall health?** Any possible heart benefit has to be weighed against alcohol’s harms. Even light drinking increases the risk of some cancers, and risk generally rises with consumption. **Judgment: a net health benefit is unproven.** [WHO and IARC](https://www.who.int/europe/news/item/06-11-2023-joint-statement-by-who-europe-and-iarc-to-the-european-parliament---raising-awareness-of-the-link-between-alcohol-and-cancer)
+
+For context, a US standard drink of wine is about **5 ounces (150 mL) at 12% alcohol**; a larger or stronger pour contains more alcohol. If heart health is the goal, established measures include physical activity, a healthy diet, avoiding tobacco, and managing blood pressure and cholesterol. [AHA guidance](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/alcohol-and-heart-health)
+
+I applied the requested for-and-against approach directly using web research; I did not run the supplied Anthropic script or its separate researcher and judge calls.

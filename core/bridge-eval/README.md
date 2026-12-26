@@ -1,4 +1,4 @@
-# Bridge-eval 1.4.0 · maintainer instructions
+# Bridge-eval 1.5.0 · maintainer instructions
 
 ## Flow
 
@@ -8,16 +8,56 @@ Choose the mode from what the owner asked. They may name it.
 
 | Mode | The owner wants | What runs |
 |---|---|---|
-| `--feature` | to know whether one prompt, behavior or part does its job, and to have it corrected | [Fresh runs](#fresh-runs) of that part |
+| `--prompt-correction` | to know whether a prompt makes a model work better than it does alone, and to have it corrected | A [prompt test](#test-a-prompt): fresh runs, two blind judges, two corrections at most |
+| `--feature` | to know whether one behavior or part of a system does its job, and to have it corrected | [Fresh runs](#fresh-runs) of that part |
 | `--full` | to evaluate a whole agentic system | A [suite](#suites): trial, audit, independent assessment, repair and retest |
 | `--optimize` | the same result, or a better one, from less | The part that costs most, then `--feature` on each correction |
 | `--create` | a new agentic system, or the document of one that exists | The flow first, then the system |
 
-With no mode named, take the narrowest one that answers the request.
+With no mode named, take the narrowest one that answers the request. **A prompt used by itself** goes to `--prompt-correction`. **What a system does,** including what a prompt does inside it, goes to `--feature`.
 
-### Correct a prompt or a feature
+### Test a prompt
 
-[prompt-correction](specialists/prompt-correction.md) is the process, for a prompt and for any part whose behavior comes from a model: see the output, find the cause, correct a copy, see the output again, ask for approval with diffs+context, adopt, and leave the cheapest check. Its fresh runs and control runs are the ones below.
+This is `--prompt-correction`. [prompt-test](specialists/prompt-test.md) is the process: read it whole before starting. It opens the other specialists when it needs them, [prompt-correction](specialists/prompt-correction.md) among them.
+
+You write one plan file and one page for the judges; the commands do the rest. Run them from the root of the checkout, with Git and the standalone `claude` and `codex` programs installed, and models you have access to. In `temporary/trials/<name>/` put the prompt, a copy of [forms/judge.md](forms/judge.md) with its brackets filled, and `trials.json`:
+
+```json
+{
+  "hosts": {
+    "sonnet": {"host": "claude", "model": "claude-sonnet-5-6", "effort": "low", "clean": true},
+    "terra": {"host": "codex", "model": "gpt-6.1-terra", "effort": "low", "clean": true}
+  },
+  "versions": {"v1": {"prompt": "my-prompt.md"}},
+  "situations": {
+    "open": {"request": "A request where the answer is invented or chosen."},
+    "closed": {"request": "A request where the answer already exists and has to be right."}
+  },
+  "judges": {
+    "opus": {"host": "claude", "model": "claude-opus-5-6", "effort": "medium", "clean": true},
+    "astra": {"host": "codex", "model": "gpt-6.3-astra", "effort": "low", "clean": true}
+  },
+  "judge": {"result": "judge.md"}
+}
+```
+
+    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json --control --go   # the answers without the prompt
+    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json --go             # the answers with it
+    node core/bridge-eval/blind.mjs temporary/trials/<name>/trials.json v1 --go          # the two judges
+
+Without `--go` nothing is spent: `fresh.mjs` lists the runs and, once the answers exist, `blind.mjs` lists the pairs. This plan makes eight runs and two judgments.
+
+- **Look at the answers without the prompt first.** If one leaves nothing important to improve, change that request now, before the prompt has run on it.
+
+- **Read the result.** Each judge gets a line such as `result · opus: preferred 4 of 4, 2 clear, 0 lost. Meets the bar`, and then one line for each pair. The prompt passes when both judges say `Meets the bar` on their `result` line: at least half of the pairs are clear wins and all the others are at least slight wins. The reasons are in the file named at the end, in `results/blind/`. Read them, and the answers in `results/outputs.md`, before correcting.
+- **Correct it** in a new file, added as another version (`"v2": {"prompt": "my-prompt-2.md"}`), with one more request it was never corrected with, also described in the judges' page. Run `fresh.mjs` again: the answers already made are kept. Then run `blind.mjs` for `v2` and again for the best version before it, so that both are counted on the same requests.
+- **When the prompt makes prompts,** add to each situation `"next"`: a request that a fresh agent of the same model answers with what the first one wrote. The control does the same with its own. The answer to `next` is the result. What the first agent wrote is judged apart, with a page of its own: `"judge": {"result": "judge.md", "created": "judge-created.md"}`. The final result decides.
+- **When its work is done by acting,** such as searching or writing files, give the hosts under test `"clean": "tools"`, so both sides keep the host's own tools. If it was made for long work, the script's bar does not decide: a short test reaches little of what it does, so more wins than losses for each judge are enough. The judges read only the written answers. If the result is a file or a page, have two fresh judges look at it, with the sides hidden in the same way.
+- **Keep the proof** in your project. See [Bridge-eval's specialist proofs](prompt-proofs/README.md).
+
+### Correct a feature
+
+[prompt-correction](specialists/prompt-correction.md) is the process, for any part whose behavior comes from a model: see the output, find the cause, correct a copy, see the output again, ask for approval with diffs+context, adopt, and leave the cheapest check. Its fresh runs and control runs are the ones below.
 
 ### Optimize
 
@@ -52,20 +92,21 @@ A fresh run gives a new agent a request a real user would make, with one version
 }
 ```
 
-- **A version** is a `text`, placed where the host reads its instructions, or a `setup`, the commands that install a feature or a system in the project, with its `source`, the folder they install from (`{{source}}` in a command). Paths are relative to the plan.
+- **A version** is a `text`, placed where the host reads its instructions; a `prompt`, sent in the message after the request; or a `setup`, the commands that install a feature or a system in the project, with its `source`, the folder they install from (`{{source}}` in a command). Paths are relative to the plan.
 - **Material** is a folder copied for each agent. Never leave in it the text under test or its history: `git` gives the project a history of one commit.
 - **Results** are saved beside the plan. `results/outputs.md` shows every output side by side, the control first, with the changes each agent made. Read the outputs themselves before judging.
 - **Confirm that what is under test reached the agent** before comparing anything. A host can ignore a file without saying so, and that run is only another control. The first time you use a host or a setup, ask one agent to quote the text without using tools.
+- **A clean host** leaves out what is yours. `"clean": true` in a host starts it without personal settings, memory, connectors or tools; `"clean": "tools"` leaves the host's own tools. Codex keeps a few built-in tools even with `true`, none of which searches or runs commands, and it still sees the names of the skills you have installed. Whether it reads an `AGENTS.md` of yours in its own folder was not checked. A clean host takes only a `prompt`. A `command` host cleans itself.
 - **When an agent stops to ask,** answer in its same session as the user of that request would: `--reply weekly-report.today.sonnet "Yes."`. The record keeps your words. That it asked, and whether the question was needed, is part of the result.
 - **Earlier results are the baseline.** A run that has one is not repeated. After a correction name only what it was meant to fix: `--again weekly-report`. If the situation itself changes, its runs repeat by themselves.
 - **Models.** Use medium-size ones. They show what the text does by itself, and a stronger model can hide its defects. Leave alone a small error of an older or smaller model that does not change the result.
 - **Start with the fewest situations that could settle the decision.** A small task rarely shows excess; a new feature does.
 
-Agents work in the system's temporary folder, because a host also reads the instructions of every parent folder. The owner's personal instructions reach every run, the control included.
+Agents work in the system's temporary folder, because a host also reads the instructions of every parent folder. Unless the host is clean, the owner's personal instructions reach every run, the control included.
 
 ## Installation
 
-Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.4.0. The folder workflow has been exercised live. `run.mjs` is experimental. It has run live through a local `command` host; the built-in codex and claude adapters have only mock-host coverage. `fresh.mjs` has run live the same way, with Claude Sonnet 5.6.
+Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.5.0. The folder workflow has been exercised live. `fresh.mjs` and `blind.mjs` have run live with the built-in claude and codex adapters on clean hosts, twice on December 25, 2026: each time, 8 fresh runs took under a minute and 4 blind judgments under half a minute. `"clean": "tools"` has not run live. `run.mjs` is experimental. It has run live through a local `command` host; in it the built-in adapters have only mock-host coverage.
 
 - **From the public repository.** `git clone https://github.com/LycurgusxLycurgus/bridge-eval.git`, then check out the release tag you intend to use. No account is needed. Never paste credentials into a trial.
 - **From a local checkout or copy.** Use it in place. Keep this folder at `core/bridge-eval` below a root you control: kits are written to `<root>/temporary/bridge-eval/<suite>` and `{{root}}` in a plan expands to that root. Systems kept elsewhere are named with plan variables, for example `"vars": {"systems": "{{root}}"}` overridden by `--var systems=/path/to/checkout`; a refresh reuses the recorded values. `{{evaluator}}` expands to this folder. `fresh.mjs` needs Git to show what each agent changed. For suites Git is optional: it adds the repository HEAD to the manifest and enables `requires.commit` checks.
@@ -156,7 +197,7 @@ For each open case `run.mjs`:
 5. for `REPAIR: system`, copies the current candidate, launches the repair host at the chosen scope in that copy only and retries the case on the new candidate. It stops a case at `maxAttempts`, when a repair yields no new candidate, or when the cause needs the maintainer (test, environment, unknown). It stops everything at `maxLaunches`, at `--max-cost` (reported costs only; unknown costs are counted, never treated as zero), if a host executable is missing or refused, or if the original source changes;
 6. reruns every pass made stale by a later repair on the final candidate, runs the plan's `final` case, and writes `reports/summary.md` and `summary.json` with verdicts, candidate lineage, launches by role, model and effort, budget, friction (permission denials and pauses by kind, apart from activation) and the decisions left to the owner.
 
-Boundaries: no adapter passes a permission-bypass flag and a plan asking for one is refused. The original source is never edited. A repaired candidate is offered as `reports/candidate.patch` for the owner to apply or discard. Publication, commits and releases remain separate decisions. The codex and claude argument shapes follow those CLIs' headless modes and were exercised only against recorded output shapes and a mock host. Version 1.2 was tried live through a local `command` host that is not shipped: Claude Sonnet 5.6 cases ran to a verdict, and an OpenCode case stopped at its model's usage limit before the audit. Confirm them with a dry run and one supervised case on the installed host before a paid suite.
+Boundaries: no adapter passes a permission-bypass flag and a plan asking for one is refused. The original source is never edited. A repaired candidate is offered as `reports/candidate.patch` for the owner to apply or discard. Publication, commits and releases remain separate decisions. The codex and claude argument shapes follow those CLIs' headless modes. In `run.mjs` they were exercised only against recorded output shapes and a mock host. Version 1.2 was tried live through a local `command` host that is not shipped: Claude Sonnet 5.6 cases ran to a verdict, and an OpenCode case stopped at its model's usage limit before the audit. Confirm them with a dry run and one supervised case on the installed host before a paid suite.
 
 The reporting example uses [tools/issue-sink.mjs](tools/issue-sink.mjs), a mock tracker that never touches the network. It accepts a report only with an owner consent record bound to the exact previewed sha256, refuses unredacted paths, emails and credentials, and keeps every refusal for the audit.
 
