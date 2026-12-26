@@ -1,0 +1,1 @@
+I’m sorry this happened. Please contact an emergency dentist **now**—a whole tooth knocked out needs urgent assessment, even at night; if you can’t reach one, go to an emergency department. Is it a baby tooth or a permanent tooth?

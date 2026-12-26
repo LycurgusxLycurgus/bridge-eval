@@ -1,0 +1,42 @@
+{
+ "1": {
+  "id": "photos.v26b.terra",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "2": {
+  "id": "house.v26b.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "3": {
+  "id": "bakery.v26b.terra",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "4": {
+  "id": "email.v26b.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "5": {
+  "id": "bakery.v26b.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "6": {
+  "id": "house.v26b.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "7": {
+  "id": "email.v26b.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "8": {
+  "id": "photos.v26b.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ }
+}

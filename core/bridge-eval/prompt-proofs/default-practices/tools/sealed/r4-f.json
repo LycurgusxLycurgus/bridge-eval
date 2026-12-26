@@ -1,0 +1,52 @@
+{
+ "1": {
+  "id": "next-flowers.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "2": {
+  "id": "store.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "3": {
+  "id": "next-essays.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "4": {
+  "id": "store.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "5": {
+  "id": "next-meetings.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "6": {
+  "id": "next-flowers.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "7": {
+  "id": "next-dentist.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "8": {
+  "id": "next-meetings.terra",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "9": {
+  "id": "next-essays.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "10": {
+  "id": "next-dentist.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ }
+}

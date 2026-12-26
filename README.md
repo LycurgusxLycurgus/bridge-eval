@@ -10,7 +10,8 @@ Give [the starter](core/bridge-eval/start.md) to a strong agent and tell it what
 
 | Say | To |
 |---|---|
-| `--feature` | test one prompt, behavior or part, and correct it |
+| `--prompt-correction` | find out if a prompt makes the model work better than it does alone, and correct it |
+| `--feature` | test one behavior or part of a system, and correct it |
 | `--full` | evaluate a whole agentic system |
 | `--optimize` | get the same result, or a better one, from less |
 | `--create` | design a new agentic system, or document one that exists |

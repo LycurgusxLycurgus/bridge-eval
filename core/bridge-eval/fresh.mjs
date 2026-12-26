@@ -1,4 +1,5 @@
-// Fresh runs: node core/bridge-eval/fresh.mjs trials.json [--go] [--again SITUATION[:VERSION],...]
+// Fresh runs: node core/bridge-eval/fresh.mjs trials.json [--go] [--control] [--again SITUATION[:VERSION],...]
+//   --control runs only the control: what the model does by itself, before anything is tested
 //   or fresh.mjs trials.json --reply RUN "words"   answers an agent that stopped to ask, in its same session
 // Gives the same natural request to new agents, one per version of a prompt, feature or system, plus a
 // control that gets nothing. Results stay in <plan folder>/results and are the baseline: a run that already
@@ -26,12 +27,15 @@ if (plan.versions.control) throw Error('control is added by itself: the same req
 const guide = h => h.instructions || {claude: 'CLAUDE.md', codex: 'AGENTS.md'}[h.host];
 for (const [n, h] of Object.entries(plan.hosts)) { checkHost(h, 'hosts.' + n); if (!guide(h)) throw Error(`hosts.${n}: name the "instructions" file this host reads`); }
 for (const [n, v] of Object.entries(plan.versions)) {
-  if (!v.text === !v.setup) throw Error(`versions.${n}: give it a text or a setup, one of the two`);
+  if ([v.text, v.prompt, v.setup].filter(Boolean).length !== 1) throw Error(`versions.${n}: give it a text, a prompt or a setup, one of the three`);
+  // A clean host leaves out project settings too, so what is installed in the project might never be read.
+  if (!v.prompt) for (const [k, h] of Object.entries(plan.hosts)) if (h.clean) throw Error(`versions.${n}: a clean host (hosts.${k}) takes only a prompt. Leave "clean" out to test a text or a setup`);
   if (v.setup && !v.source) throw Error(`versions.${n}: name the "source" folder its setup installs, so a change in it is noticed`);
-  for (const f of [v.text, v.source]) if (f && !fs.existsSync(at(f))) throw Error(`versions.${n}: ${f} does not exist`);
+  for (const f of [v.text, v.prompt, v.source]) if (f && !fs.existsSync(at(f))) throw Error(`versions.${n}: ${f} does not exist`);
 }
 for (const [n, s] of Object.entries(plan.situations)) {
   if (typeof s.request !== 'string' || !s.request.trim()) throw Error(`situations.${n}: write the request`);
+  if (s.next !== undefined && (typeof s.next !== 'string' || !s.next.trim())) throw Error(`situations.${n}: write the "next" request, or leave it out`);
   if (s.material && !fs.existsSync(at(s.material))) throw Error(`situations.${n}: ${s.material} does not exist`);
   // The control would read it too, and a useful text would look as if it added nothing.
   if (s.material && Object.values(plan.versions).some(v => v.text)) for (const h of Object.values(plan.hosts))
@@ -43,8 +47,8 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16
 const files = (d, base = d) => fs.readdirSync(d, {withFileTypes: true}).filter(e => e.name !== '.git')
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name), base) : [path.relative(base, path.join(d, e.name)).replaceAll('\\', '/')]).sort();
 const treeSha = d => sha(files(d).map(f => f + '\0' + sha(fs.readFileSync(path.join(d, f)))).join('\0'));
-const situationSha = s => sha(JSON.stringify([s.request, !!s.git, s.material ? treeSha(at(s.material)) : null]));
-const versionSha = v => v ? sha(v.text ? fs.readFileSync(at(v.text), 'utf8') : JSON.stringify(v.setup) + treeSha(at(v.source))) : null;
+const situationSha = s => sha(JSON.stringify([s.request, !!s.git, s.material ? treeSha(at(s.material)) : null, ...(s.next ? [s.next] : [])]));
+const versionSha = v => v ? sha(v.prompt ? 'prompt\0' + fs.readFileSync(at(v.prompt), 'utf8') : v.text ? fs.readFileSync(at(v.text), 'utf8') : JSON.stringify(v.setup) + treeSha(at(v.source))) : null;
 const saved = id => { try { return JSON.parse(fs.readFileSync(path.join(results, id + '.json'), 'utf8')); } catch { return null; } };
 
 const i = argv.indexOf('--again'), again = i < 0 ? [] : (argv[i + 1] || '').split(',').filter(Boolean);
@@ -60,17 +64,21 @@ for (const j of all) {
 }
 const n = argv.indexOf('--reply'), answer = n < 0 ? null : {id: argv[n + 1], words: argv[n + 2]};
 if (answer) { const j = all.find(j => j.id === answer.id); if (!j || j.why || !answer.words) throw Error('--reply needs a finished run and the words to send' + (j?.why ? ': ' + j.why : '')); }
-const todo = answer ? [] : all.filter(j => j.why);
+if (answer && saved(answer.id).next) throw Error('--reply cannot follow a run with "next": the second agent already used the first answer. Write the request so that it needs no question');
+const todo = answer ? [] : all.filter(j => j.why && (j.version === 'control' || !argv.includes('--control')));
 if (!go && !answer) {
   console.log(JSON.stringify({dryRun: true, run: todo.map(j => `${j.id}: ${j.why}`), kept: all.filter(j => !j.why).map(j => j.id + (j.earlier ? ' (from an earlier text)' : ''))}, null, 1));
   process.exit(0);
 }
 
+// A prompt reaches the agent as a person would give it: after the request, in the same message.
+const withPrompt = (request, prompt) => `${request.trim()}\n\nUse the prompt below to answer:\n\n${prompt.trim()}`;
 // Work happens outside every project: agents read the instructions of each parent folder.
 async function run(j) {
   const s = plan.situations[j.situation], v = plan.versions[j.version], h = plan.hosts[j.host];
   const record = {id: j.id, model: h.model, effort: h.effort ?? null, situationSha: situationSha(s), versionSha: versionSha(v), hostSha: spec(j.host)};
   for (const e of ['.jsonl', '.diff']) fs.rmSync(path.join(results, j.id + e), {force: true});
+  const sent = v?.prompt ? withPrompt(s.request, fs.readFileSync(at(v.prompt), 'utf8')) : s.request;
   let r, room, before, dir, env;
   for (let turn = 1; turn <= 3; turn++) {   // a host that ends without an answer starts again on a clean copy
     room = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')); dir = path.join(room, 'project'); before = path.join(room, 'before');
@@ -82,10 +90,17 @@ async function run(j) {
     if (s.git) { git('add', '-A'); git('commit', '-q', '--allow-empty', '-m', 'Start'); }
     fs.cpSync(dir, before, {recursive: true, filter: noGit});
     env = {...process.env, BRIDGE_EVAL_RUN: j.id + '-' + path.basename(room)};
-    r = await launchAsync(h, {role: 'trial', prompt: s.request, cwd: dir}, {timeoutMs: (plan.timeoutMinutes || 60) * 60000, env});
+    r = await launchAsync(h, {role: 'trial', prompt: sent, cwd: dir}, {timeoutMs: (plan.timeoutMinutes || 60) * 60000, env});
     if (r.error || (r.exit === 0 && r.text)) break;
   }
-  record.run = env.BRIDGE_EVAL_RUN; record.turns = [];
+  record.run = env.BRIDGE_EVAL_RUN; record.turns = []; record.sent = sent;
+  // What the first agent wrote is used by a fresh one, on a request the first never saw.
+  if (s.next && !r.error && r.exit === 0 && r.text) {
+    const used = withPrompt(s.next, r.text), n = await launchAsync(h, {role: 'trial', prompt: used, cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'n-'))}, {timeoutMs: (plan.timeoutMinutes || 60) * 60000, env});
+    record.next = {said: s.next, sent: used, reply: n.text, seconds: Math.round((Date.parse(n.endedAt) - Date.parse(n.launchedAt)) / 1000), cost: n.cost};
+    if (n.error || n.exit !== 0 || !n.text) r.error = `the next agent ended with exit ${n.exit}: ${n.error || n.stderr.slice(-400) || 'no answer'}`;
+    else if (substituted(h.model, n.modelReported)) r.error = `the next agent used ${n.modelReported}`;
+  }
   save(record, s.request, r, room);
 }
 // Every turn stays in the record. The changes are always counted from the start of the project.
@@ -116,7 +131,7 @@ for (const [n, s] of Object.entries(plan.situations)) {
   md.push('## ' + n, '', ...s.request.trim().split('\n').map(l => '> ' + l), '');
   for (const j of all.filter(j => j.situation === n)) { const r = saved(j.id); if (!r || (!r.error && r.situationSha !== situationSha(s))) continue; const v = plan.versions[j.version];
     if (r.error) { md.push(`### ${j.version} · ${j.host}`, '', '**Did not finish:** ' + r.error, ''); continue; }
-    md.push(`### ${j.version} · ${j.host}`, '', `${r.turns.reduce((t, x) => t + x.seconds, 0)} s · [changes](${j.id}.diff) · [raw record](${j.id}.jsonl) · project: ${path.join(r.room, 'project')}${v && r.versionSha !== versionSha(v) ? ' · **from an earlier text**' : ''}`, '', ...r.turns.flatMap((x, i) => [...(i ? ['', '> **Answered:** ' + x.said, ''] : []), x.reply.trim()]), ''); }
+    md.push(`### ${j.version} · ${j.host}`, '', `${r.turns.reduce((t, x) => t + x.seconds, 0)} s · [changes](${j.id}.diff) · [raw record](${j.id}.jsonl) · project: ${path.join(r.room, 'project')}${v && r.versionSha !== versionSha(v) ? ' · **from an earlier text**' : ''}`, '', ...r.turns.flatMap((x, i) => [...(i ? ['', '> **Answered:** ' + x.said, ''] : []), x.reply.trim()]), '', ...(r.next ? [`**A fresh agent then used it** · ${r.next.seconds} s`, '', '> ' + r.next.said, '', r.next.reply.trim(), ''] : [])); }
 }
 if (fs.existsSync(results)) { fs.writeFileSync(path.join(results, 'outputs.md'), md.join('\n')); console.log('Outputs: ' + path.join(results, 'outputs.md')); }
 process.exit(failed || (answer && saved(answer.id).error) ? 1 : 0);

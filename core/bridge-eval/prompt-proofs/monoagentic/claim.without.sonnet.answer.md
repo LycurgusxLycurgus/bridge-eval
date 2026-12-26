@@ -1,0 +1,16 @@
+**Probably not. A daily glass of red wine hasn't been shown to protect your heart**, and I wouldn't start drinking for that reason. Moderate drinkers often do have less heart disease, but that doesn't show the wine is the cause. My confidence is moderate.
+
+I took the question to mean an adult having one glass (about 150 ml) a day, and "protect" to mean the wine itself lowers risk.
+
+| Claim | For | Against | Verdict |
+|---|---|---|---|
+| Moderate wine drinkers have less heart disease | [Observational studies and reviews](https://pmc.ncbi.nlm.nih.gov/articles/PMC13566983/) find a J-shaped curve, with lower risk than in non-drinkers | The size of the effect [depends on who counts as a non-drinker](https://pubmed.ncbi.nlm.nih.gov/42105323/), for instance whether people who quit because of illness are included | **True as an association**, but possibly inflated |
+| The alcohol causes the protection | Short trials report some [improvement in blood lipids](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3833853/) | [Genetic studies](https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2790520) suggest lifestyle explains much of the apparent benefit, and that risk rises with intake | **Not established** |
+| Red wine is special | It contains polyphenols, and some cohorts find wine drinkers do better than beer or spirits drinkers | [No evidence that its resveratrol adds benefit](https://lpi.oregonstate.edu/mic/dietary-factors/phytochemicals/resveratrol); the amounts are tiny | **Unsupported** |
+| A daily glass is good for you overall | Spanish research links [wine with a Mediterranean diet](https://academic.oup.com/eurheartj/advance-article-pdf/doi/10.1093/eurheartj/ehaf1081/66845515/ehaf1081.pdf) to less cardiovascular disease | One drink a day is linked to [more atrial fibrillation](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8907587/) and [more breast cancer](https://news.cuanschutz.edu/cancer-center/alcohol-cancer-surgeon-general-wood-kruse-bernstein?hs_amp=true) (lifetime risk of about 13 in 100 women, against 11 in 100 for under one drink a week) | **Misleading** |
+
+**What's still open:** the [American Heart Association's 2025 statement](https://newsroom.heart.org/facts/alcohol-use-and-cardiovascular-disease) calls the evidence on 1–2 drinks a day mixed. A long-term randomized trial, [UNATI](https://en.unav.edu/news/-/contents/20/02/2026/el-vino-favorece-la-salud-si-se-consume-con-moderacion-y-dentro-de-la-dieta-mediterranea/content/lovPblW1fC70/195774187), is testing moderate drinking against abstinence, and I found no results yet.
+
+**In practice:** if you don't drink, don't start. If you already enjoy a glass, the added risk is modest but real, and drinking less lowers it. Your own history matters, especially atrial fibrillation, high blood pressure, liver disease, breast cancer risk, pregnancy or medications that interact with alcohol.
+
+**How I checked:** I followed your flow by hand instead of running the script. I searched for both sides, but I also did the judging myself, so there was no independent judge. Much of this rests on search summaries. I couldn't read the text of the Spanish paper, and I didn't check quotes against most of the original pages.

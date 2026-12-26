@@ -1,0 +1,7 @@
+// node build.mjs <prefix> <ver,ver> <q,q> : pairs of each version against none; "a:b" compares two versions
+import fs from 'node:fs';import {pairs} from './pairs.mjs';const [pre,vers,qs]=process.argv.slice(2);
+const Q={bakery:'Design the system my bakery needs to take orders.',house:'Make a system to keep my house clean.',photos:'How should I organize my photos?',email:'Write a function that checks if an email address is valid.',names:'Write a function that splits a full name into first and last name.'};
+const J=fs.readFileSync('judge.txt','utf8');
+const clean=id=>{let t=fs.readFileSync(`raw/${id}.md`,'utf8').trim().split(/\n\s*\n/);const isNote=p=>/^\W*(perspective|selected perspective|approaches i ruled|approaches i rejected|a \W*literary celebrity|the approach is informed by|i (rejected|passed over|set aside))/i.test(p);
+ const i=t.findIndex(isNote);if(i===0)t=t.slice(1);else if(i>0)t=t.slice(0,i);t=t.map(p=>p.replace(/\n\W*(selected )?perspective\b[\s\S]*$/i,''));while(/^\W*$/.test(t.at(-1)))t.pop();while(/^\W*$/.test(t[0]))t.shift();fs.writeFileSync(`clean/${id}.md`,t.join('\n\n')+'\n');console.log(id,i<0?'no note':'note at '+i,'|',t[0].slice(0,50),'...',t.at(-1).slice(-60));return `clean/${id}.md`};
+const list=[['photos','v25'],['house','v25'],['house','v26']].flatMap(([q,v])=>['sonnet','terra'].map(m=>[`${q}.${v}.${m}`,Q[q]+' You fill in anything left open.',clean(`${q}.${v}.${m}`),clean(`${q}.none.${m}`)]));pairs(pre,list,J)

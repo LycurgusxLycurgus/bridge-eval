@@ -1,0 +1,32 @@
+{
+ "1": {
+  "id": "photos.v26.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "2": {
+  "id": "bakery.v26.terra",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "3": {
+  "id": "bakery.v26.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "4": {
+  "id": "photos.v26.sonnet",
+  "a_one": "n",
+  "b_one": "w"
+ },
+ "5": {
+  "id": "email.v26.sonnet",
+  "a_one": "w",
+  "b_one": "n"
+ },
+ "6": {
+  "id": "email.v26.terra",
+  "a_one": "n",
+  "b_one": "w"
+ }
+}

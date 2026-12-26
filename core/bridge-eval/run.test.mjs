@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {adapters, checkHost, substituted, resolveCommand, commandLine, pick, wider} from './hosts.mjs';
 import {scan, digest} from './tools/issue-sink.mjs';
+const {version: VERSION} = JSON.parse(fs.readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 
 const CORE = ['package.json', 'create.mjs', 'record.mjs', 'order.mjs', 'verify.mjs', 'run.mjs', 'hosts.mjs', 'folders.mjs', 'environment.mjs', 'fresh.mjs'];
 const MOCK = fileURLToPath(new URL('fixtures/mock-host.mjs', import.meta.url));
@@ -50,7 +51,7 @@ test('kind selection, automation validation and the automated starter', t => {
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), new RegExp(s.src.replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(fs.readFileSync(path.join(s.kit, 'start-trial.md'), 'utf8'), /Task kind: Pure backend/);
   const m = JSON.parse(fs.readFileSync(path.join(s.kit, 'manifest.json'), 'utf8'));
-  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'automatic'); assert.equal(m.evaluator.version, '1.4.0');
+  assert.equal(m.kind, 'backend'); assert.equal(m.automation.acceptance.mode, 'automatic'); assert.equal(m.evaluator.version, VERSION);
   const bad = (plan, re, ...a) => { const x = setup(t, {plan}); assert.match(x.create(...a).stderr, re); };
   bad({cases: [{id: '01-a', kind: 'custom', setup: 'x {{candidate}}', task: 't', observe: 'o'}]}, /custom case states why/);
   bad({}, /No case matches/, '--kind', 'custom');

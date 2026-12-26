@@ -1,0 +1,13 @@
+export const OPEN=' You fill in anything left open.';
+export const Q={
+ flowers:'Write the instructions for an assistant that answers the messages of my flower shop.',
+ dentist:`Fix the instructions of the assistant that answers the messages of my dental clinic. Yesterday someone wrote that their face was swollen and it told them to call us tomorrow. These are the instructions: "Answer in at most three sentences. If someone asks for a price, tell them to call. If someone is in pain, tell them to call. If it is night, do not tell them to call, we are closed: tell them to call tomorrow. Do not say sorry, a patient complained about that. If someone complains, say sorry. Do not give medical advice. Answer everything they ask."`,
+ store:'My online store opens tomorrow. What should I check?',
+ meetings:'Write the instructions for an assistant that summarizes the meetings of my team.',
+ essays:'Make a way to grade the essays of my students.'};
+// the second link: a message that the author of the instructions never saw
+export const NEXT={
+ meetings:`Summarize this meeting. "Ana: The new oven comes on the 14th. We close that day. Luis: We can't, the 14th is the Ortega wedding, 120 people. Ana: True. Then the oven on the 21st, if they let us change it. Luis: I'd close two days, not one, last time the gas took longer. Ana: One day. Marta: And who tells the customers? Ana: It has to go on the door and on Instagram. Marta: The Instagram password, only Pablo has it, and he left. Luis: By the way, flour goes up 8 percent in March. Ana: We'll look at prices another day. Luis: But the wedding was quoted with the old price. Ana: We keep that one. Marta: I still think one day is not enough for the gas. Ana: Let's see. Ok, back to work."`,
+ flowers:'My neighbor\'s husband died yesterday. I want to send her something, I have 40 dollars. She lives with her two cats.',
+ dentist:'It\'s 10 at night, my son fell and his front tooth came out whole. What do I do?',
+ essays:`Grade this essay. The topic was "Should phones be allowed in class?" "I think phones shoud be allowed but not allways. My cousin has diabetis and his phone tells him when his sugar is low, so if you take it away he can get sick. But when my teacher lets us use them for searching things, half of the class is in games, me too sometimes. So its not true that we can control ourselfs. A rule for everybody is easy but its not fair for my cousin and a rule for nobody is fair for nobody. Maybe the phone stays in the bag and if you need it you say why. Then the teacher has to beleive you, and thats the dificult part."`};

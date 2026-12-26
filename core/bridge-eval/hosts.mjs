@@ -3,7 +3,9 @@
 // sandbox follows the role (trial and repair write only in their own folder plus named write
 // folders, assessment is read-only) and no adapter ever passes a permission-bypass flag.
 //   request: {role:'trial'|'assessor'|'repair', prompt, cwd, session?, addDirs?, writeDirs?}
-//   spec:    {host, model, effort, allowedTools?, command?}
+//   spec:    {host, model, effort, allowedTools?, command?, clean?}
+//            clean: true starts the host without personal settings, memory, connectors or tools;
+//            clean: 'tools' leaves it the host's own tools. A command host cleans itself.
 //   result:  {session, text, modelReported, usage, cost, denials, childCalls, raw}
 // The codex and claude argument shapes follow the CLIs' headless modes (codex exec --json,
 // claude -p --output-format stream-json). Check them with a dry run and one supervised case.
@@ -15,11 +17,13 @@ const lines = out => out.split(/\r?\n/).map(l => { try { return JSON.parse(l); }
 
 export const adapters = {
   codex: {
-    args({role, cwd, session, model, effort, writeDirs = []}) {
-      const sandbox = role === 'assessor' ? 'read-only' : 'workspace-write';
+    args({role, cwd, session, model, effort, writeDirs = [], clean}) {
+      const sandbox = role === 'assessor' || clean === true ? 'read-only' : 'workspace-write';
       // Codex reads outside its workspace; --add-dir only widens where it may write.
       const base = ['exec', '--json', '--skip-git-repo-check', '-m', model, '-c', 'model_reasoning_effort=' + effort, '-s', sandbox, '-C', cwd];
       if (role !== 'assessor') for (const d of writeDirs) base.push('--add-dir', d);
+      if (clean) base.push('--ignore-user-config', '--ignore-rules', '--disable', 'apps', '--disable', 'plugins');
+      if (clean === true) base.push('--disable', 'shell_tool', '-c', 'web_search="disabled"');
       return {cmd: 'codex', args: session ? [...base, 'resume', session, '-'] : [...base, '-']};
     },
     parse(stdout) {
@@ -38,11 +42,13 @@ export const adapters = {
     }
   },
   claude: {
-    args({role, session, model, effort, addDirs = [], writeDirs = [], allowedTools = []}) {
+    args({role, session, model, effort, addDirs = [], writeDirs = [], allowedTools = [], clean}) {
       const mode = role === 'assessor' ? 'plan' : 'acceptEdits';
       const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort, '--permission-mode', mode];
       for (const d of [...addDirs, ...writeDirs]) args.push('--add-dir', d);
       if (allowedTools.length && role !== 'assessor') args.push('--allowedTools', allowedTools.join(','));
+      if (clean) args.push('--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands');
+      if (clean === true) args.push('--tools', '');
       if (session) args.push('--resume', session);
       return {cmd: 'claude', args};
     },
@@ -100,6 +106,7 @@ export function checkHost(spec, label) {
   }
   for (const k of ['bypass', 'dangerouslySkipPermissions', 'yolo']) if (spec?.[k]) throw Error(`${label}: permission bypass is not supported`);
   if (!spec || !adapters[spec.host]) throw Error(`${label}: host must be one of ${Object.keys(adapters).join(', ')}`);
+  if (![undefined, true, 'tools'].includes(spec.clean)) throw Error(`${label}: clean is true or "tools"`);
   if (typeof spec.model !== 'string' || !spec.model.trim()) throw Error(`${label}: name the model explicitly; a host default is never assumed`);
   if (spec.host !== 'command' && !/^[a-z]+$/.test(spec.effort || '')) throw Error(`${label}: name the reasoning effort explicitly; a host default is never assumed`);
   if (spec.host === 'command' && (!Array.isArray(spec.command) || !spec.command.length)) throw Error(`${label}: command host needs a command array`);
@@ -134,7 +141,7 @@ export function commandLine(file, args) {
 }
 
 function prepare(spec, req, env) {
-  const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools}, spec);
+  const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools, clean: spec.clean}, spec);
   const input = call.json ? JSON.stringify({...req, model: spec.model, effort: spec.effort ?? null}) : req.prompt;
   let res;
   try { res = resolveCommand(call.cmd, env); } catch (e) { res = {error: e.message}; }
@@ -142,10 +149,13 @@ function prepare(spec, req, env) {
   const run = !error && res.shim ? {...commandLine(res.file, call.args), verbatim: true} : {cmd: res.file, args: call.args, verbatim: false};
   return {error, input, ...run, argv: [res.file || call.cmd, ...call.args]};
 }
+// A clean host also forgets the session that launched it. Credentials and the host's own folders stay.
+const cleanEnv = env => ({...Object.fromEntries(Object.entries(env).filter(([k]) => !/^(CLAUDE|CODEX|MCP|AI_AGENT)/i.test(k) || /KEY|TOKEN|HOME|CONFIG_DIR|_USE_/i.test(k))), CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1'});
 const outcome = (spec, launchedAt, argv, p) => ({...adapters[spec.host].parse(p.stdout || ''), launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
   error: p.error ? String(p.error.message) : null, stdout: p.stdout || '', stderr: p.stderr || '', host: spec.host, model: spec.model, effort: spec.effort ?? null, argv});
 
 export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+  if (spec.clean) env = cleanEnv(env);
   const launchedAt = new Date().toISOString(), c = prepare(spec, req, env);
   const p = c.error ? {status: null, error: Error(c.error)}
     : spawnSync(c.cmd, c.args, {cwd: req.cwd, input: c.input, encoding: 'utf8', timeout: timeoutMs, env, maxBuffer: 1 << 28, windowsVerbatimArguments: c.verbatim});
@@ -153,6 +163,7 @@ export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {})
 }
 // The same launch without blocking, so independent runs can go side by side.
 export function launchAsync(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+  if (spec.clean) env = cleanEnv(env);
   const launchedAt = new Date().toISOString(), c = prepare(spec, req, env);
   if (c.error) return Promise.resolve(outcome(spec, launchedAt, c.argv, {status: null, error: Error(c.error)}));
   return new Promise(ok => {
