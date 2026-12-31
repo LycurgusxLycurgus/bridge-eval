@@ -1,0 +1,163 @@
+[
+ {
+  "id": "review_code",
+  "use": "Detailed educational review of code or a diff. Its result is long, structured and explained.",
+  "class": "specific",
+  "quality": "good",
+  "source": "https://github.com/danielmiessler/fabric/tree/main/data/patterns/review_code",
+  "license": "MIT",
+  "contract": {
+   "goal": "Given a snippet of code or a diff, perform a comprehensive review and generate a detailed report that helps developers improve their code quality by identifying potential issues, suggesting concrete improvements, and explaining the underlying principles.",
+   "parts": [
+    "A brief, high-level summary of the code's quality, its strengths, and the primary areas for improvement.",
+    "The most important changes, ordered from most to least critical.",
+    "A detailed breakdown of each issue identified, with the original code snippet, a suggested improvement, and a clear rationale."
+   ],
+   "rules": [
+    {
+     "text": "Base the review on the code's purpose, functionality, the problem it aims to solve, and any accompanying context.",
+     "when": "Throughout the review, using accompanying context when supplied."
+    },
+    {
+     "text": "Cover relevant issues in correctness, security, performance, readability and maintainability, best practices and idiomatic style, and error handling and edge cases. Performance improvements should preserve readability.",
+     "when": "When identifying issues and suggesting improvements."
+    },
+    {
+     "text": "Keep the review clear, constructive, and educational. Do not include the preliminary analysis.",
+     "when": "Throughout the report."
+    },
+    {
+     "text": "Use Markdown and follow the specified structure in order: Overall Assessment, Prioritized Recommendations, and Detailed Feedback. Use the specified headings and horizontal rules.",
+     "when": "For the complete report."
+    },
+    {
+     "text": "Use a numbered list for Prioritized Recommendations.",
+     "when": "In Prioritized Recommendations."
+    },
+    {
+     "text": "Use a bold issue heading with a category such as Security, Readability, or Performance. Use the labels Original Code, Suggested Improvement, and Rationale. Show the specific lines with the issue and the revised code in fenced blocks tagged with the programming language.",
+     "when": "For each issue in Detailed Feedback."
+    },
+    {
+     "text": "Explain clearly and concisely why the change is recommended, referencing best practices, design patterns, or potential risks. Briefly explain any advanced concepts used.",
+     "when": "In each rationale, with the explanation of advanced concepts required when they are used."
+    }
+   ],
+   "defects": []
+  }
+ },
+ {
+  "id": "improve_writing",
+  "use": "Refine a text and keep its meaning. Its result stays close to the draft it receives.",
+  "class": "specific",
+  "quality": "good",
+  "source": "https://github.com/danielmiessler/fabric/tree/main/data/patterns/improve_writing",
+  "license": "MIT",
+  "contract": {
+   "goal": "Refined and improved text that enhances clarity, coherence, grammar, and style, has no grammar mistakes, and maintains the original meaning and intent within the input language's grammatical norms and stylistic conventions.",
+   "parts": [
+    "Refined text with enhanced clarity and coherence.",
+    "Improved style with stylistic inconsistencies corrected.",
+    "Text that has no grammar mistakes.",
+    "The original meaning and intent of the user's text are maintained."
+   ],
+   "rules": [
+    {
+     "text": "Corrections and improvements appear directly in the text.",
+     "when": "When returning the refined text."
+    },
+    {
+     "text": "Improvements follow the input language's grammatical norms and stylistic conventions.",
+     "when": "Whenever the text is changed."
+    },
+    {
+     "text": "Return in the same language as the input.",
+     "when": "When returning the refined text."
+    },
+    {
+     "text": "Include NO additional commentary or explanation in the response.",
+     "when": "In every response."
+    }
+   ],
+   "defects": []
+  }
+ },
+ {
+  "id": "explain_code",
+  "use": "Explain code, configuration or the output of a security tool. Its result is usually short already.",
+  "class": "specific",
+  "quality": "good",
+  "source": "https://github.com/danielmiessler/fabric/tree/main/data/patterns/explain_code",
+  "license": "MIT",
+  "contract": {
+   "goal": "Do your best to explain the code and documentation supplied as input: explain what the code does, the implications of security tool output, or what the configuration settings do, as applicable. If there was a question in the input, answer that question about the input specifically.",
+   "parts": [
+    "If the content is code, explain what the code does.",
+    "If the content is security tool output, explain the implications of the output.",
+    "If the content is configuration text, explain what the settings do.",
+    "If there was a question in the input, answer that question about the input specifically."
+   ],
+   "rules": [
+    {
+     "text": "Put the explanation in a section called EXPLANATION:.",
+     "when": "If the content is code."
+    },
+    {
+     "text": "Put the explanation in a section called SECURITY IMPLICATIONS:.",
+     "when": "If the content is security tool output."
+    },
+    {
+     "text": "Put the explanation in a section called CONFIGURATION EXPLANATION:.",
+     "when": "If the content is configuration text."
+    },
+    {
+     "text": "Put the answer in a section called ANSWER:.",
+     "when": "If there was a question in the input."
+    },
+    {
+     "text": "Do not output warnings or notes—just the requested sections.",
+     "when": "Always."
+    }
+   ],
+   "defects": [
+    "The prompt takes “code and documentation as input” and requires “just the requested sections,” but specifies no section for documentation that is neither code, security tool output, nor configuration text and contains no question."
+   ]
+  }
+ },
+ {
+  "id": "summarize",
+  "use": "Structured summary of any content",
+  "class": "specific",
+  "quality": "good",
+  "source": "https://github.com/danielmiessler/fabric/tree/main/data/patterns/summarize",
+  "license": "MIT",
+  "contract": null
+ },
+ {
+  "id": "minutes",
+  "use": "Minutes, decisions and commitments of a meeting",
+  "class": "specific",
+  "quality": "bad",
+  "source": "https://github.com/danielmiessler/fabric/tree/main/data/patterns/transcribe_minutes",
+  "license": "MIT",
+  "contract": null
+ },
+ {
+  "id": "caveman",
+  "use": "Terse technical answers that keep every fact",
+  "class": "amplifying",
+  "quality": "good",
+  "source": "https://github.com/JuliusBrussee/caveman",
+  "license": "Apache-2.0",
+  "contract": null
+ },
+ {
+  "id": "stop-slop",
+  "use": "Prose without predictable AI patterns",
+  "class": "amplifying",
+  "quality": "bad",
+  "source": "https://github.com/hardikpandya/stop-slop",
+  "license": "MIT",
+  "contract": null
+ }
+]

@@ -1,3 +1,5 @@
+Current procedure: [Overkill](../../overkill/OVERKILL.md). The records below describe the previous release.
+
 # Prompt-proofs
 
 What each of these five Bridge-eval specialists was seen doing, kept so that any later change to it is tested against the same thing.

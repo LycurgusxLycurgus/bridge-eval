@@ -1,3 +1,4 @@
+import {createRequire} from 'node:module';
 // Host adapters for automated trials. Each adapter turns one launch request into a real host
 // process and reads back what the host itself reported. Nothing here grants permissions: the
 // sandbox follows the role (trial and repair write only in their own folder plus named write
@@ -6,7 +7,7 @@
 //   spec:    {host, model, effort, allowedTools?, command?, clean?}
 //            clean: true starts the host without personal settings, memory, connectors or tools;
 //            clean: 'tools' leaves it the host's own tools. A command host cleans itself.
-//   result:  {session, text, modelReported, usage, cost, denials, childCalls, raw}
+//   result:  {session, text, modelReported, usage, cost, denials, childCalls, commands, raw}
 // The codex and claude argument shapes follow the CLIs' headless modes (codex exec --json,
 // claude -p --output-format stream-json). Check them with a dry run and one supervised case.
 import fs from 'node:fs';
@@ -22,12 +23,17 @@ export const adapters = {
       // Codex reads outside its workspace; --add-dir only widens where it may write.
       const base = ['exec', '--json', '--skip-git-repo-check', '-m', model, '-c', 'model_reasoning_effort=' + effort, '-s', sandbox, '-C', cwd];
       if (role !== 'assessor') for (const d of writeDirs) base.push('--add-dir', d);
-      if (clean) base.push('--ignore-user-config', '--ignore-rules', '--disable', 'apps', '--disable', 'plugins');
+      if (clean === 'project') {
+        base.push('--ignore-user-config','--disable','apps','--disable','plugins','--disable','multi_agent');
+        // Keep the native Windows sandbox when ignoring personal configuration.
+        if (process.platform === 'win32') base.push('-c','windows.sandbox="elevated"');
+      }
+      else if (clean) base.push('--ignore-user-config', '--ignore-rules', '--disable', 'apps', '--disable', 'plugins');
       if (clean === true) base.push('--disable', 'shell_tool', '-c', 'web_search="disabled"');
       return {cmd: 'codex', args: session ? [...base, 'resume', session, '-'] : [...base, '-']};
     },
     parse(stdout) {
-      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, denied: [], hooks: 0, childCalls: 0, commands: []};
       for (const e of lines(stdout)) {
         if (e.type === 'thread.started') r.session = e.thread_id;
         if (e.type === 'session_configured' || e.msg?.type === 'session_configured') {
@@ -36,6 +42,10 @@ export const adapters = {
         if (e.type === 'item.completed' && e.item?.type === 'agent_message') r.text = e.item.text;
         if (e.type === 'item.completed' && e.item?.type === 'collab_tool_call') r.childCalls++;
         if (e.type === 'turn.completed' && e.usage) r.usage = e.usage;
+        // The host says why a turn failed. A turn that completes had recovered from its errors.
+        if (e.type === 'turn.completed') r.failure = null;
+        if (e.type === 'turn.failed' || e.type === 'error') r.failure = e.error?.message || e.message || r.failure;
+        if (e.type === 'item.completed' && e.item?.type === 'command_execution') r.commands.push({command: e.item.command, exit: e.item.exit_code ?? null, output: e.item.aggregated_output ?? ''});
         if (e.type === 'item.completed' && e.item?.type === 'command_execution' && /declined|denied|rejected/i.test(e.item.status || '')) r.denials++;
       }
       return r;
@@ -47,20 +57,30 @@ export const adapters = {
       const args = ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort, '--permission-mode', mode];
       for (const d of [...addDirs, ...writeDirs]) args.push('--add-dir', d);
       if (allowedTools.length && role !== 'assessor') args.push('--allowedTools', allowedTools.join(','));
-      if (clean) args.push('--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands');
+      if (clean) args.push('--setting-sources', clean==='project'?'project':'', '--strict-mcp-config', '--disable-slash-commands');
       if (clean === true) args.push('--tools', '');
       if (session) args.push('--resume', session);
       return {cmd: 'claude', args};
     },
     parse(stdout) {
-      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, denied: [], hooks: 0, childCalls: 0, commands: []};
       for (const e of lines(stdout)) {
         if (e.type === 'system' && e.subtype === 'init') { r.session = e.session_id; r.modelReported = e.model || null; }
-        if (e.type === 'assistant') for (const c of e.message?.content || []) if (c.type === 'tool_use' && /^(Task|Agent)$/.test(c.name)) r.childCalls++;
+        if (e.type === 'system' && e.subtype === 'hook_response' && e.outcome === 'success') r.hooks++;
+        if (e.type === 'assistant') for (const c of e.message?.content || []) if (c.type === 'tool_use') {
+          if (/^(Task|Agent)$/.test(c.name)) r.childCalls++;
+          // Claude reports no exit code, only whether the tool failed.
+          else if (/^(Bash|PowerShell)$/.test(c.name)) r.commands.push({id: c.id, command: c.input?.command, exit: null, output: ''});
+        }
+        if (e.type === 'user' && Array.isArray(e.message?.content)) for (const c of e.message.content) {
+          const ran = c.type === 'tool_result' && r.commands.find(x => x.id === c.tool_use_id);
+          if (ran) { ran.exit = c.is_error ? 'failed' : 'ok'; ran.output = typeof c.content === 'string' ? c.content : (c.content || []).map(x => x.text || '').join('\n'); delete ran.id; }
+        }
         if (e.type === 'result') {
           r.session ||= e.session_id; r.text = e.result ?? r.text; r.usage = e.usage || null;
           r.cost = typeof e.total_cost_usd === 'number' ? e.total_cost_usd : null;
-          r.denials += Array.isArray(e.permission_denials) ? e.permission_denials.length : 0;
+          const denied = Array.isArray(e.permission_denials) ? e.permission_denials : [];
+          r.denials += denied.length; r.denied.push(...denied.map(d => (d.tool_name || 'unknown') + ' ' + JSON.stringify(d.tool_input ?? null).slice(0, 300)));
         }
       }
       return r;
@@ -68,17 +88,18 @@ export const adapters = {
   },
   // Any other host: spec.command is [executable, ...args]. It receives the request as JSON on
   // stdin and prints JSON lines: {type:'session',id,model} {type:'message',text}
-  // {type:'usage',cost,tokens} {type:'denied',what} {type:'child'}.
+  // {type:'usage',cost,tokens} {type:'denied',what} {type:'child'} {type:'command',command,exit,output}.
   command: {
     args(req, spec) { return {cmd: spec.command[0], args: spec.command.slice(1), json: true}; },
     parse(stdout) {
-      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, childCalls: 0};
+      const r = {session: null, text: '', modelReported: null, usage: null, cost: null, denials: 0, denied: [], hooks: 0, childCalls: 0, commands: []};
       for (const e of lines(stdout)) {
         if (e.type === 'session') { r.session = e.id; r.modelReported = e.model || null; }
         if (e.type === 'message') r.text = e.text;
         if (e.type === 'usage') { r.usage = e.tokens ?? null; r.cost = typeof e.cost === 'number' ? (r.cost || 0) + e.cost : r.cost; }
         if (e.type === 'denied') r.denials++;
         if (e.type === 'child') r.childCalls++;
+        if (e.type === 'command') r.commands.push({command: e.command, exit: e.exit ?? null, output: e.output ?? ''});
       }
       return r;
     }
@@ -106,7 +127,7 @@ export function checkHost(spec, label) {
   }
   for (const k of ['bypass', 'dangerouslySkipPermissions', 'yolo']) if (spec?.[k]) throw Error(`${label}: permission bypass is not supported`);
   if (!spec || !adapters[spec.host]) throw Error(`${label}: host must be one of ${Object.keys(adapters).join(', ')}`);
-  if (![undefined, true, 'tools'].includes(spec.clean)) throw Error(`${label}: clean is true or "tools"`);
+  if (![undefined, true, 'tools', 'project'].includes(spec.clean)) throw Error(`${label}: clean is true or "tools"`);
   if (typeof spec.model !== 'string' || !spec.model.trim()) throw Error(`${label}: name the model explicitly; a host default is never assumed`);
   if (spec.host !== 'command' && !/^[a-z]+$/.test(spec.effort || '')) throw Error(`${label}: name the reasoning effort explicitly; a host default is never assumed`);
   if (spec.host === 'command' && (!Array.isArray(spec.command) || !spec.command.length)) throw Error(`${label}: command host needs a command array`);
@@ -142,6 +163,15 @@ export function commandLine(file, args) {
 
 function prepare(spec, req, env) {
   const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools, clean: spec.clean}, spec);
+  if(spec.engineTrial&&spec.host==='claude'){
+    if(spec.clean!=='project'||req.session)throw Error('Expected clean Claude trial');
+    createRequire(import.meta.url)('./engine-trial.mjs').verifyClaude(req.cwd,env);
+  }else if(spec.engineTrial){
+    if(spec.host!=='codex'||spec.clean!=='project'||req.session)throw Error('Expected clean Codex trial');
+    const {vettedHookArgs}=createRequire(import.meta.url)('./engine-trial.mjs');
+    call.args.splice(call.args.indexOf('--ignore-user-config'),1);
+    call.args.push(...vettedHookArgs(req.cwd,env));
+  }
   const input = call.json ? JSON.stringify({...req, model: spec.model, effort: spec.effort ?? null}) : req.prompt;
   let res;
   try { res = resolveCommand(call.cmd, env); } catch (e) { res = {error: e.message}; }
@@ -151,8 +181,8 @@ function prepare(spec, req, env) {
 }
 // A clean host also forgets the session that launched it. Credentials and the host's own folders stay.
 const cleanEnv = env => ({...Object.fromEntries(Object.entries(env).filter(([k]) => !/^(CLAUDE|CODEX|MCP|AI_AGENT)/i.test(k) || /KEY|TOKEN|HOME|CONFIG_DIR|_USE_/i.test(k))), CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1'});
-const outcome = (spec, launchedAt, argv, p) => ({...adapters[spec.host].parse(p.stdout || ''), launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
-  error: p.error ? String(p.error.message) : null, stdout: p.stdout || '', stderr: p.stderr || '', host: spec.host, model: spec.model, effort: spec.effort ?? null, argv});
+const outcome = (spec, launchedAt, argv, p, parsed = adapters[spec.host].parse(p.stdout || '')) => ({...parsed, launchedAt, endedAt: new Date().toISOString(), exit: p.status, signal: p.signal || null,
+  error: p.error ? String(p.error.message) : parsed.failure || null, stdout: p.stdout || '', stderr: p.stderr || '', host: spec.host, model: spec.model, effort: spec.effort ?? null, argv});
 
 export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
   if (spec.clean) env = cleanEnv(env);

@@ -234,6 +234,9 @@ test('host adapters keep sandboxes by role and read host output', () => {
     assert.doesNotMatch(adapters[h].args({role, cwd: '/p', model: 'm'}).args.join(' '), /dangerously|bypass|yolo|full-auto/);
   const codex = adapters.codex.parse([{type: 'thread.started', thread_id: 'T1'}, {type: 'item.completed', item: {type: 'agent_message', text: 'hi\nBRIDGE-EVAL-STATUS: AUDIT_COMPLETE'}}, {type: 'turn.completed', usage: {input_tokens: 3}}].map(JSON.stringify).join('\n'));
   assert.equal(adapters.codex.parse(JSON.stringify({type: 'item.completed', item: {type: 'collab_tool_call'}})).childCalls, 1);
+  const failing = [{type: 'error', message: 'Reconnecting'}, {type: 'turn.failed', error: {message: 'Limit reached'}}];
+  assert.equal(adapters.codex.parse(failing.map(JSON.stringify).join('\n')).failure, 'Limit reached');
+  assert.equal(adapters.codex.parse([failing[0], {type: 'turn.completed', usage: {}}].map(JSON.stringify).join('\n')).failure, null);
   assert.equal(codex.session, 'T1'); assert.match(codex.text, /AUDIT_COMPLETE/); assert.equal(codex.cost, null);
   const claude = adapters.claude.parse([{type: 'system', subtype: 'init', session_id: 'C1', model: 'claude-opus-5-5'}, {type: 'result', result: 'done', session_id: 'C1', total_cost_usd: 0.5, permission_denials: [{tool_name: 'Bash'}]}].map(JSON.stringify).join('\n'));
   assert.deepEqual([claude.session, claude.text, claude.cost, claude.denials, claude.modelReported], ['C1', 'done', 0.5, 1, 'claude-opus-5-5']);

@@ -1,7 +1,7 @@
 ---
 name: default-practices
 description: Names the default practices of language models (standing inclinations they follow wherever an instruction leaves room) and the counter-practice for each, and their counterpart, the great capabilities (one-shot prompting and one-shot outputs) the work is shaped to use, so that code, prompts, agentic flows and agentic apps that models write, run or judge correct the default instead of its symptoms. Use before writing or revising any of these, and when a result shows one of the signals below.
-version: 1.4
+version: 1.5
 ---
 
 # Default Practices: What Models Do Unless Told Otherwise
@@ -67,7 +67,7 @@ This is the counter-practice to D4. Decidable has three kinds, not two:
 
 - **Deterministic:** one right answer that code can compute from objective inputs (a format, a state transition, an exit code, an identity, a permission, a count). Code decides it, with explicit failure behaviour, and decides nothing else.
 - **Hybrid:** a fixed structure whose fields hold judgments: a verdict with named fields (the input, what was observed, the clause met or missed, what that establishes about the goal), or a structured output. Code owns the structure and checks its shape; the model fills each field. Matching applies inside it too: each field states what kind of answer it takes, and the structure never claims that a well-formed verdict is a true one.
-- **Judgment:** meaning, fitness, cause, proportion, taste. The model decides from the goal, principles with their reasons, vetoes, cues and evidence that could show it wrong. A judgment instruction must be clear and free of contradiction, and where two of its principles conflict in a case, it says which one gives way and why; it need not be, and cannot be, as unambiguous as code.
+- **Judgment:** meaning, fitness, cause, proportion, taste. The model decides from the goal, principles with their reasons, vetoes, cues and evidence that could show it wrong. A judgment instruction must be clear and free of contradiction, and where two of its principles conflict in a case, it says which one gives way and why; it need not be, and cannot be, as unambiguous as code. Its results vary between runs, so it is good enough when the goal is met and no consequential error remains or is hidden; zero errors is a finish line it never reaches.
 
 **The test of kind:** anything with even one unit of ambiguity is hybrid or judgment, not deterministic. When a decision mixes kinds, split it: the unambiguous part goes to code, the ambiguous part to a field or to a judge. User-owned decisions (goals, approved outcomes, outward or irreversible acts) stay with the user whatever their kind.
 

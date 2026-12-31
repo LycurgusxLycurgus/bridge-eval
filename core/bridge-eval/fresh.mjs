@@ -29,7 +29,7 @@ for (const [n, h] of Object.entries(plan.hosts)) { checkHost(h, 'hosts.' + n); i
 for (const [n, v] of Object.entries(plan.versions)) {
   if ([v.text, v.prompt, v.setup].filter(Boolean).length !== 1) throw Error(`versions.${n}: give it a text, a prompt or a setup, one of the three`);
   // A clean host leaves out project settings too, so what is installed in the project might never be read.
-  if (!v.prompt) for (const [k, h] of Object.entries(plan.hosts)) if (h.clean) throw Error(`versions.${n}: a clean host (hosts.${k}) takes only a prompt. Leave "clean" out to test a text or a setup`);
+  if (!v.prompt) for (const [k, h] of Object.entries(plan.hosts)) if (h.clean && h.clean!=='project') throw Error(`versions.${n}: a clean host (hosts.${k}) takes only a prompt. Leave "clean" out to test a text or a setup`);
   if (v.setup && !v.source) throw Error(`versions.${n}: name the "source" folder its setup installs, so a change in it is noticed`);
   for (const f of [v.text, v.prompt, v.source]) if (f && !fs.existsSync(at(f))) throw Error(`versions.${n}: ${f} does not exist`);
 }
@@ -80,7 +80,8 @@ async function run(j) {
   for (const e of ['.jsonl', '.diff']) fs.rmSync(path.join(results, j.id + e), {force: true});
   const sent = v?.prompt ? withPrompt(s.request, fs.readFileSync(at(v.prompt), 'utf8')) : s.request;
   let r, room, before, dir, env;
-  for (let turn = 1; turn <= 3; turn++) {   // a host that ends without an answer starts again on a clean copy
+  record.attempts = [];
+  for (let turn = 1; turn <= (plan.retry === false ? 1 : 3); turn++) {
     room = fs.mkdtempSync(path.join(os.tmpdir(), 'w-')); dir = path.join(room, 'project'); before = path.join(room, 'before');
     fs.mkdirSync(dir); if (s.material) fs.cpSync(at(s.material), dir, {recursive: true, filter: noGit});
     if (v?.text) fs.copyFileSync(at(v.text), path.join(dir, guide(h)));
@@ -91,13 +92,14 @@ async function run(j) {
     fs.cpSync(dir, before, {recursive: true, filter: noGit});
     env = {...process.env, BRIDGE_EVAL_RUN: j.id + '-' + path.basename(room)};
     r = await launchAsync(h, {role: 'trial', prompt: sent, cwd: dir}, {timeoutMs: (plan.timeoutMinutes || 60) * 60000, env});
+    record.attempts.push({usage:r.usage, childCalls:r.childCalls, exit:r.exit, start:r.launchedAt, end:r.endedAt});
     if (r.error || (r.exit === 0 && r.text)) break;
   }
   record.run = env.BRIDGE_EVAL_RUN; record.turns = []; record.sent = sent;
   // What the first agent wrote is used by a fresh one, on a request the first never saw.
   if (s.next && !r.error && r.exit === 0 && r.text) {
     const used = withPrompt(s.next, r.text), n = await launchAsync(h, {role: 'trial', prompt: used, cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'n-'))}, {timeoutMs: (plan.timeoutMinutes || 60) * 60000, env});
-    record.next = {said: s.next, sent: used, reply: n.text, seconds: Math.round((Date.parse(n.endedAt) - Date.parse(n.launchedAt)) / 1000), cost: n.cost};
+    record.next = {said: s.next, sent: used, reply: n.text, seconds: Math.round((Date.parse(n.endedAt) - Date.parse(n.launchedAt)) / 1000), usage:n.usage, childCalls:n.childCalls, cost: n.cost};
     if (n.error || n.exit !== 0 || !n.text) r.error = `the next agent ended with exit ${n.exit}: ${n.error || n.stderr.slice(-400) || 'no answer'}`;
     else if (substituted(h.model, n.modelReported)) r.error = `the next agent used ${n.modelReported}`;
   }
@@ -109,7 +111,7 @@ function save(record, said, r, room) {
   const after = path.join(room, 'after'); fs.rmSync(after, {recursive: true, force: true}); fs.cpSync(path.join(room, 'project'), after, {recursive: true, filter: noGit});
   const d = spawnSync('git', ['diff', '--no-index', '--no-color', 'before', 'after'], {cwd: room, encoding: 'utf8', maxBuffer: 1 << 28});
   if (d.error) throw Error('git is needed to show the changes: ' + d.error.message);
-  record.turns.push({said, reply: r.text, at: r.launchedAt, seconds: Math.round((Date.parse(r.endedAt) - Date.parse(r.launchedAt)) / 1000), cost: r.cost, usage: r.usage, denials: r.denials});
+  record.turns.push({said, reply: r.text, at: r.launchedAt, seconds: Math.round((Date.parse(r.endedAt) - Date.parse(r.launchedAt)) / 1000), cost: r.cost, usage: r.usage, childCalls:r.childCalls, denials: r.denials});
   Object.assign(record, {session: r.session || record.session, error, room});
   fs.mkdirSync(results, {recursive: true});
   fs.appendFileSync(path.join(results, record.id + '.jsonl'), r.stdout.trimEnd() + '\n');

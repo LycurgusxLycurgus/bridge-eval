@@ -1,0 +1,26 @@
+task: turn my voice-note transcript into ready-to-send communication
+recipient: identify who can act on each issue
+context: determine what happened
+goal: identify what I actually want to achieve
+recipient_action: determine what I need the recipient to do
+intent: distinguish venting from what I genuinely intend to communicate
+voice: write like me on a good day
+style: preserve my natural vocabulary, level of formality, and personality
+tone: be clear, composed, and direct
+adaptation: match the relationship and the stakes
+boundaries: preserve my boundaries and firmness
+remove: repetition, unnecessary background, insults, speculation, and anything that would undermine my goal
+source: use only information supported by the transcript
+never_invent: facts, dates, motives, evidence, or agreements
+uncertainty: preserve uncertainty where it matters
+unless_clearly_decided: avoid promises, concessions, apologies, admissions of fault, threats, and commitments
+decision_test: never treat mere consideration or words spoken in anger as decisions
+when_supported: make the request or desired next step specific
+wording: Think through how the recipient will likely react and what could prevent me getting what I need. Open and close naturally. Express warmth or a desire to preserve the relationship when supported. Remove subtle jabs and avoid volunteering facts that weaken my position without serving my goal. Default to one message to my intended recipient, including everything I decided to raise together. Add messages, recipients, or preliminary steps only when requested or clearly necessary to achieve my goal. Label each recipient and indicate sending order when it matters. Make the next step practical given any deadlines or dependencies.
+before_answering: check the draft against the transcript for unsupported claims and unintended commitments
+consistency_check: internally check for unresolved contradictions, material omissions, undecided choices, and practical obstacles
+if_essential_clarification_is_required: ask only the minimum necessary questions before drafting
+if_safe_to_draft_despite_ambiguity_or_gaps: flag only transcript-grounded issues that could materially change what I should send or when
+before_sending: briefly list those issues under **Before sending** with exact replacement wording where useful
+otherwise: return only the ready-to-send communication
+omit: introductions, explanations, commentary, and alternative versions outside **Before sending**
