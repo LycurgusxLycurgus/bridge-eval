@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Overkill">
+  <defs>
+    <linearGradient id="m" x1="0" y1="72" x2="0" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f4ecdd"/><stop offset=".5" stop-color="#f1dfc0"/>
+      <stop offset=".72" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff4a1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0c0a0b"/>
+  <path fill="url(#m)" fill-rule="evenodd" d="M256 72 372 104 428 184 416 272 368 304 368 328 144 328 144 304 96 272 84 184 140 104Z
+    M182 164 238 220 182 276 126 220Z M330 164 386 220 330 276 274 220Z M256 262 276 304 236 304Z"/>
+  <path fill="url(#m)" d="M144 344H368L360 370H152ZM170 386H318L310 412H178ZM196 428H268L260 454H204Z"/>
+</svg>

@@ -1,0 +1,17 @@
+task: turn rough notes or a draft definition into one small, save-ready Markdown concept file
+complete_fragments: explain who or what acts, under which conditions, and with what consequence
+source_fidelity: Read the source as a whole. Preserve every distinct point, including attributions and unfinished thoughts. Make the connections between points explicit so a newcomer understands how and why one follows from another. Complete broken thoughts with the smallest inference the surrounding notes support, matching the source's degree of certainty. If the intended conclusion is unclear, express what the fragment does establish without guessing. Add no rule, example, advice, or claim unsupported by the source. Use outside knowledge only to gloss unfamiliar terms in a few plain words. Where a fuller explanation would introduce an unsupported claim, preserve the source's limits.
+if_term_may_be_unfamiliar: explain its meaning in a few plain words without adding causes, consequences, or advice
+if_no_source_example: explain the idea in general terms
+terminology: repeat the source's key terms verbatim
+preserve: every stated scope limit, condition, and qualification
+order: explain prerequisites before anything depending on them
+bold: bold each key term exactly once, where defined
+prose: write connected paragraphs of varied, complete sentences
+lists_and_tables: use only for sequences, comparisons, or procedures
+voice: write like a careful essayist, with sentences specific to this concept
+avoid: slogans, urgency, and named influences
+stop: end once the concept is clear
+omit: recaps, restated definitions, and statements of general importance
+out: raw, unfenced Markdown only, beginning with its single H1 title
+punctuation: never use em dashes

@@ -1,4 +1,4 @@
-# Bridge-eval 1.5.0 · maintainer instructions
+# Bridge-eval 1.7.0 · maintainer instructions
 
 ## Flow
 
@@ -6,58 +6,119 @@
 
 Choose the mode from what the owner asked. They may name it.
 
-| Mode | The owner wants | What runs |
-|---|---|---|
-| `--prompt-correction` | to know whether a prompt makes a model work better than it does alone, and to have it corrected | A [prompt test](#test-a-prompt): fresh runs, two blind judges, two corrections at most |
-| `--feature` | to know whether one behavior or part of a system does its job, and to have it corrected | [Fresh runs](#fresh-runs) of that part |
-| `--full` | to evaluate a whole agentic system | A [suite](#suites): trial, audit, independent assessment, repair and retest |
-| `--optimize` | the same result, or a better one, from less | The part that costs most, then `--feature` on each correction |
-| `--create` | a new agentic system, or the document of one that exists | The flow first, then the system |
+| Mode | The owner wants | Lite: one case | Full: two contrasting cases |
+|---|---|---|---|
+| `--prompt-optimization` | a prompt they have to be evaluated, corrected or made shorter | `fast.mjs` | `full.mjs` |
+| `--prompt-design` | a prompt rethought, or created from an idea | `fast.mjs` with `"mode": "redesign"` or `"create"` | `full.mjs` with the same |
+| `--flow-optimization` | a conversation or a project where an agent works to be evaluated, corrected or made cheaper | `fast-flow.mjs` | `full-flow.mjs` |
+| `--flow-design` | a flow rethought, or created from an idea | `fast-flow.mjs` with `"mode": "redesign"` or `"create"` | `full-flow.mjs` with the same |
 
-With no mode named, take the narrowest one that answers the request. **A prompt used by itself** goes to `--prompt-correction`. **What a system does,** including what a prompt does inside it, goes to `--feature`.
+**Operations and specialists.** Creation discovers a purpose and builds the first version. Redesign reopens the purpose or the architecture with the owner. Optimization holds the purpose fixed. Correction targets an observed failure inside any of them. Evaluation can run alone. Lite and Full choose how much evidence to collect, for any operation. A specialist is guidance for one decision inside an operation. It never replaces the operation, adds no model call by default and stays out of the control.
 
-### Test a prompt
+With no mode named, take the narrowest one that answers the request, in Lite. **A prompt used by itself** is a prompt. **What a system does,** including what a prompt does inside it, is a flow. Choose Full when the same text has to serve very different cases and will be reused enough to pay for it.
 
-This is `--prompt-correction`. [prompt-test](specialists/prompt-test.md) is the process: read it whole before starting. It opens the other specialists when it needs them, [prompt-correction](specialists/prompt-correction.md) among them.
+Three requests need something else. When only one part of a system matters, or the system cannot be run as one flow, use [fresh runs](#fresh-runs) of that part. For independent audits of a whole system, use a [suite](#suites). To document a system that exists, follow step 4 of [Create](#create).
 
-You write one plan file and one page for the judges; the commands do the rest. Run them from the root of the checkout, with Git and the standalone `claude` and `codex` programs installed, and models you have access to. In `temporary/trials/<name>/` put the prompt, a copy of [forms/judge.md](forms/judge.md) with its brackets filled, and `trials.json`:
+## Architecture
+
+> Overkill defines how to express, compile, correct and evaluate behavior. The execution environment determines which resources are available and enforces the conditions under which they are used.
+
+```text
+                     BRIDGE-EVAL
+             Execution and experimentation
+                          │
+         ┌────────────────┴────────────────┐
+         │                                 │
+  Individual prompts                Agentic workflows
+         │                                 │
+  Optional specialists              Architecture
+  Domain context                    Component ownership
+  Execution policy                  Routing and integration
+         │                          Complete goal runs
+         │                                 │
+         └────────────────┬────────────────┘
+                          │
+                       OVERKILL
+                          │
+              Goal · Rules · Proofs
+              Behavior ownership
+              Plain · Cant
+              Crucible · Council
+              Correction · Ratchet
+                          │
+                  Model capabilities
+```
+
+Overkill works without Bridge-eval. Bridge-eval is one opinionated environment built on it, and another agentic system can apply Overkill the same way: keep its own routing, roles and complete runs, and hand each prompt to Overkill.
+
+A compiler for prompts must distinguish a defect in the prompt, a defect in its evaluation and a capability already supplied by the model. Each requires a different correction.
+
+### Models and hosts
+
+Writers and judges must be large or extra-large models of any provider. `policy.mjs` holds the known ones and a plan's `registry` declares others, for example `{"my-model": {"size": "large", "family": "mine"}}`. Every side of a comparison runs on the same host, model and effort. The default for prompt and workflow execution is GPT-6.1 Terra at low effort. A failure of the infrastructure is diagnosed; the model is never substituted. Any CLI can take part through the claude and codex adapters or a `command` host. For local work on the claude host use `localTools` and `localRequest` from `workspace.mjs`, the same for every side. An installed Claude edition must report its own hook or the run is refused. A refused command voids a run. A workflow host may set `refusals: 'report'`, because an agent can finish another way: the refusal is recorded, and an independent check of the result must pass on that side before anything is compared.
+
+## Evaluate one prompt
+
+Use Overkill's [Fast and Max procedure](../overkill/OVERKILL.md) for prompt creation, correction, optimization and proof. Start with no additional guidance. Choose a specialist only for a specific decision and keep it out of the control. Evaluate the complete interaction in Bridge-eval.
+
+**Bridge-eval Lite for prompts** runs Overkill Fast, on one case, with one line tried first, whole specialists and a report. It needs only the prompt. Use `node core/bridge-eval/fast.mjs PLAN.json --go` with `original` and `hosts` (`medium`, `large`). Add `person` with what the owner wants, in their words. It diagnoses the prompt, then corrects, redesigns or optimizes it. Experimental.
+
+**Bridge-eval Full for prompts** adds the same three things to Overkill Max, on two contrasting cases. Use `node core/bridge-eval/full.mjs plan.json --go` with a Lite plan. Supply up to two `inputs` and, for an amplifier, up to two `bases`; missing cases and bases are prepared. A single `base` serves both cases. The run saves calls and resumes them when run again; raise `limit` if it stopped at the call limit. The report holds the agreement, both cases and their limits, versions, replacements, second looks, remaining failures, costs and the stopping reason. Each version answers each case once, so the report does not establish performance on other inputs.
+
+**Bridge-eval Lite for flows** runs Overkill Fast for flows with one line tried first, whole specialists and a report. Use `node core/bridge-eval/fast-flow.mjs plan.json --go`; without `--go` it only describes the run. The plan has `name`, `hosts` (`medium`, `large`) and either `original` with the text or `project` with a folder relative to the plan. Optional fields are `flow`, `mode`, `person`, `decisions`, `design`, `case`, `line: false` and `limit`. Each version of a project runs in its own fresh copy outside the repository, in one continuing session; the folder brought is never changed. When the project holds more than the flow, name the flow's files and folders in `flow`, for example `["AGENTS.md", "skills/"]`. They must be text and include any AGENTS.md or CLAUDE.md the agent loads. The rest, images included, is copied unchanged into each copy (links and `.git` folders are left out), secrets too, so leave out what the agent must not see. Models receive only its file names and what a run reads or changes there; a changed file that is not text is shown by name and size, so what an image shows is not judged. Bring your own `case` when it depends on the content of those files. Without `flow`, every file is the flow and must be text. In a project the line takes the place of AGENTS.md or CLAUDE.md. Run it again to resume: finished calls and finished versions are free, while an interrupted project version starts over. Results are in `plan.json.results`: `report.md` or `proposal.md`, and the winning flow's files in `winner`; the report names any file to delete. Experimental. Creation and redesign have each run live on one conversation and one project.
+
+**Bridge-eval Full for flows** adds the same things to Overkill Max for flows, with two contrasting people. Use `node core/bridge-eval/full-flow.mjs plan.json --go` with a Lite plan for flows. Supply up to two `cases`, each with `input` and `person`; the missing ones are prepared. It repairs the best version until no distinct repair is left, so it costs more than Lite; it stops at 400 calls unless `limit` says otherwise, and resumes when run again. The report holds what both cases ask for, both people, versions, replacements, second looks, remaining failures and every whole run. Experimental. It has been tested with simulated models only.
 
 ```json
 {
+  "name": "Example flow",
+  "original": "Guide the person through the task.",
   "hosts": {
-    "sonnet": {"host": "claude", "model": "claude-sonnet-5-6", "effort": "low", "clean": true},
-    "terra": {"host": "codex", "model": "gpt-6.1-terra", "effort": "low", "clean": true}
-  },
-  "versions": {"v1": {"prompt": "my-prompt.md"}},
-  "situations": {
-    "open": {"request": "A request where the answer is invented or chosen."},
-    "closed": {"request": "A request where the answer already exists and has to be right."}
-  },
-  "judges": {
-    "opus": {"host": "claude", "model": "claude-opus-5-6", "effort": "medium", "clean": true},
-    "astra": {"host": "codex", "model": "gpt-6.3-astra", "effort": "low", "clean": true}
-  },
-  "judge": {"result": "judge.md"}
+    "medium": {"host": "codex", "model": "gpt-6.1-terra", "effort": "low"},
+    "large": {"host": "codex", "model": "gpt-6.2-sol", "effort": "low"}
+  }
 }
 ```
 
-    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json --control --go   # the answers without the prompt
-    node core/bridge-eval/fresh.mjs temporary/trials/<name>/trials.json --go             # the answers with it
-    node core/bridge-eval/blind.mjs temporary/trials/<name>/trials.json v1 --go          # the two judges
+**One line first.** After the contract, a large model writes one line in Plain and it answers the same input. A perfect line ends the work. A line that gets most of the result becomes the start of the first draft. A line that keeps everything the prompt being optimized got right replaces it, and the report lists what the line no longer says, because one input cannot show every condition. `"line": false` skips it. It adds three calls for a specific prompt and four for an amplifier.
 
-Without `--go` nothing is spent: `fresh.mjs` lists the runs and, once the answers exist, `blind.mjs` lists the pairs. This plan makes eight runs and two judgments.
+**To redesign or create**, add `"mode": "redesign"`, or `"mode": "create"` with an `idea` in place of `original`. When something about the goal needs the owner, the run stops with `proposal.md` to read and `proposal.json`. Put its `design` in the plan, once agreed, and run again.
 
-- **Look at the answers without the prompt first.** If one leaves nothing important to improve, change that request now, before the prompt has run on it.
+The earlier staged run remains available for plans that already use it: `node core/bridge-eval/lite.mjs PLAN.json --go`. Omit `--go` for a preview. Supply original, request, goal, rules, writerHost, target, large and judge. The target can be a medium model. It answers for every version against bare. The large model answers for the comparisons between versions, and Bridge-eval refuses to compare versions on anything smaller. At the end the target also runs the last two versions. That comparison is recorded for later corrections and decides nothing. Leave out `large` when the target is itself a large model.
 
-- **Read the result.** Each judge gets a line such as `result · opus: preferred 4 of 4, 2 clear, 0 lost. Meets the bar`, and then one line for each pair. The prompt passes when both judges say `Meets the bar` on their `result` line: at least half of the pairs are clear wins and all the others are at least slight wins. The reasons are in the file named at the end, in `results/blind/`. Read them, and the answers in `results/outputs.md`, before correcting.
-- **Correct it** in a new file, added as another version (`"v2": {"prompt": "my-prompt-2.md"}`), with one more request it was never corrected with, also described in the judges' page. Run `fresh.mjs` again: the answers already made are kept. Then run `blind.mjs` for `v2` and again for the best version before it, so that both are counted on the same requests.
-- **When the prompt makes prompts,** add to each situation `"next"`: a request that a fresh agent of the same model answers with what the first one wrote. The control does the same with its own. The answer to `next` is the result. What the first agent wrote is judged apart, with a page of its own: `"judge": {"result": "judge.md", "created": "judge-created.md"}`. The final result decides.
-- **When its work is done by acting,** such as searching or writing files, give the hosts under test `"clean": "tools"`, so both sides keep the host's own tools. If it was made for long work, the script's bar does not decide: a short test reaches little of what it does, so more wins than losses for each judge are enough. The judges read only the written answers. If the result is a file or a page, have two fresh judges look at it, with the sides hidden in the same way.
-- **Keep the proof** in your project. See [Bridge-eval's specialist proofs](prompt-proofs/README.md).
+Twelve calls, or nine with one executor, go from the big picture to the details: the original against bare, the full Plain rewrite, a quick check, one granular correction and the final comparison. Then it stops. A failure that still defeats the goal earns one rapid correction of at most four more calls. `unseen` adds optional research requests. `pre-revision.md` holds the rewrite, `revision.md` the correction, `repair.md` the rapid one when it ran and `best.md` the version to keep.
+
+Apply Signal and Default Practices at three moments, with no extra calls. The runner adds the second one to the writing calls.
+
+- **Before preparing the case.** Recover the real objective from the source. Identify the decisions whose failure would defeat it, the proxies that could pass while it fails and the cheapest sufficient evidence that distinguishes success from failure. Prepare the case around those decisions.
+- **Before writing.** Preserve what works. Remove interference and duplication first. Find the decision behind related failures and correct it once at its source.
+- **Before adopting.** Read the actual result against the objective. Identify decisive consequences, repeated observations of one failure, remaining critical risks and what the evidence supports beyond this case. Keep uncertainty visible. Do not promote a result merely because it wins more rows or costs less.
+
+For recorded comparison plans, use compare.mjs with two contrasting cases by default, each prepared in three steps, and two independent judge families. Add a case only for a named decision those two cannot expose. Each case carries request, goal, rules, control and candidate with verified artifact observations. Both judges read the same anonymous batch. Report unresolved votes separately. Include calls, time and token savings for the workflow and each changed prompt. The older fresh and blind commands support previously recorded plans.
+
+### Evaluate a workflow
+
+For a diagnosis-led Lite optimization use `staged` from [staged.mjs](staged.mjs) with a fresh temporary directory, a proof root, scope (`prompt` or `flow`), name, version, caseName, and a contract containing request, goal and numbered laws and vetoes in rules. Supply these host functions. `execute(side, change)` returns text, tokens and seconds for a fresh execution. `rewrite(rows, lessons)` returns the complete pre-revision. `revise(draft, rows, lessons)` returns the granular line edits. `judge(stage, message)` returns the blind judge's JSON text. Keep the same contract, case and execution settings throughout. `staged` does not know which models answer, so check the executors with `requireExecutors` first. The Lite command does it for you.
+
+The first judgment compares the original with bare. The second compares the pre-revision with bare and with the original. The final one compares the revision with bare, the original and the pre-revision. Pass `two` when a second, larger executor answers for the comparisons between versions; `execute` then also receives sides that start with `large-`. An optional `unseen` request gets one batch with every version. Pairs in a batch share a case and judge. Read each separately and report any conflict. Insufficient evidence leaves the decision unresolved, and the incumbent stays in use. Keep the proof root experimental until adoption. The existing single-comparison Lite command remains available.
+
+The question is what the underlying agent already accomplishes without the system, and what the system adds.
+
+**Derive the contract from the documentation.** Use the whole opening promise of the core flow as the goal. Take the laws from the decisions the flow assigns and the vetoes from the failures that problems and architecture explains, in their own words and with their remedies. Check both documents against the installed edition, read the tested version from the installation itself, and keep any discrepancy visible. Judge consequences both sides can produce. An engine event can support a claim about the process, and a direct solution can meet the same goal without one.
+
+**Prepare each case in three steps, before spending model calls on it.**
+
+1. Choose the consequential decision from the goal, laws and vetoes.
+2. Build realistic circumstances: the same request, fixture, Git history, permissions, model and tools for both sides. State in the request any permission already given.
+3. Check that the probe can see the outcome and can fail, that access works, and which rules the case exposes. Capture the file changes, commands, questions to the user and end state that decide a rule. What the probe cannot reach stays untested.
+
+**Run, judge and correct.** Confirm that the system under test actually ran. Hide identities and keep the permissions the judge needs. Use the same stages as a prompt: the direct agent against the original system, one change, then the candidate against both saved results. Report tokens, calls, elapsed time and interruptions to the user. If one instruction failed, correct it with Overkill. If a step repeats work, loses context or asks again for an unchanged permission, change the flow.
+
+**Keep ownership and attribution apart.** Ownership is a hypothesis about who supplies a behavior: the agent, its ordinary tools or a named part of the system. It says where to look first when that behavior fails. A result belongs to the whole difference between the two sides. Credit one part only after a run isolates it, and isolate it only when the answer decides what to keep.
 
 ### Correct a feature
 
-[prompt-correction](specialists/prompt-correction.md) is the process, for any part whose behavior comes from a model: see the output, find the cause, correct a copy, see the output again, ask for approval with diffs+context, adopt, and leave the cheapest check. Its fresh runs and control runs are the ones below.
+See the output, find the cause, correct a copy, see the output again and ask for approval with diffs and their context. [prompt-correction](specialists/prompt-correction.md) holds the principles for the correction itself.
 
 ### Optimize
 
@@ -106,7 +167,7 @@ Agents work in the system's temporary folder, because a host also reads the inst
 
 ## Installation
 
-Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.5.0. The folder workflow has been exercised live. `fresh.mjs` and `blind.mjs` have run live with the built-in claude and codex adapters on clean hosts, twice on December 25, 2026: each time, 8 fresh runs took under a minute and 4 blind judgments under half a minute. `"clean": "tools"` has not run live. `run.mjs` is experimental. It has run live through a local `command` host; in it the built-in adapters have only mock-host coverage.
+Bridge-eval needs Node 22+ and has no dependencies. Its version is in [package.json](package.json). It ships as `core/bridge-eval` in the public repository https://github.com/LycurgusxLycurgus/bridge-eval.git. Use tag v1.7.0. It includes the version of Overkill it runs, in `core/overkill`. The folder workflow has been exercised live. `fresh.mjs` and `blind.mjs` have run live with the built-in claude and codex adapters on clean hosts, twice on December 25, 2026: each time, 8 fresh runs took under a minute and 4 blind judgments under half a minute. `"clean": "tools"` has not run live. `run.mjs` is experimental. It has run live through a local `command` host; in it the built-in adapters have only mock-host coverage.
 
 - **From the public repository.** `git clone https://github.com/LycurgusxLycurgus/bridge-eval.git`, then check out the release tag you intend to use. No account is needed. Never paste credentials into a trial.
 - **From a local checkout or copy.** Use it in place. Keep this folder at `core/bridge-eval` below a root you control: kits are written to `<root>/temporary/bridge-eval/<suite>` and `{{root}}` in a plan expands to that root. Systems kept elsewhere are named with plan variables, for example `"vars": {"systems": "{{root}}"}` overridden by `--var systems=/path/to/checkout`; a refresh reuses the recorded values. `{{evaluator}}` expands to this folder. `fresh.mjs` needs Git to show what each agent changed. For suites Git is optional: it adds the repository HEAD to the manifest and enables `requires.commit` checks.
@@ -211,3 +272,19 @@ Use a verified kit and absolute paths. Each folder receives START.md. The owner 
 
 ## Trial scope
 Trial selection is a judgment decision. At suite design and after each assessment, use [requisite complexity (bertram-gilfoyle)](specialists/bertram-gilfoyle.md) and [signal](specialists/signal.md). Ask which remaining failure each case could expose that the evidence so far cannot settle. Prefer the smallest sufficient test. Consult pro-agentic for autonomy boundaries and monoagentic or monoprompting for handoff defects. Retire redundant cases with an evidence reference and explicit coverage limits. Never count an unrun case as a pass. Reopen it if a change invalidates that evidence.
+
+## Reading a prompt-proof
+
+Prompt-proofs are written in Overkill, decompiled into Markdown for human reading, correction and approval.
+
+Use one shared goal and numbered laws and vetoes, recovered from the source in its own words. Each observation opens with the case, the rule and a named verdict: a winner, no advantage, untested or unresolved. Prepare each input by choosing the important decision, writing realistic circumstances and checking what they expose. Apply this to both contrasting Full cases. In recorded comparison plans, the Council evaluates each row once per judge. Untested rows receive no points. Keep conflicting evidence visible.
+
+For lite.mjs set name, version, slug and projectRoot. For compare.mjs pass prompt metadata with root, name, version, slug, labels and scope. Read the durable book in overkill/prompt-proofs/proofs.md. For a complete system call registerWorkflow(root, name, version, proof, scope) with verified outcomes across the workflow. Its book lives in eval/workflow-proofs/proofs.md. Access alone cannot establish delivery.
+
+Keep inputs, anonymous mappings, raw judgments, winner and cost reports in a temporary run directory. Reuse only matching evidence. After acceptance verify the durable proof and remove the disposable run directory. There is no automatic deletion on a provisional win.
+
+### Local optimization
+
+Use any large or extra-large model for writing and judging, including at low effort. Reserve smaller models for execution. For staged Lite, pass the operations from Overkill's promptOperations into staged. One writing call returns the complete Plain rewrite, and a second returns only line edits. The final judge sees each distinct answer once. Where neither answer has an observable advantage, the cheaper one takes the row and the report counts it as an efficiency win. Evidence decides the best version, and efficiency only when the evidence is even. Cached reads are reported and never counted.
+
+For creation and redesign, UX2 should show the exact proposed spells and the behavior each should change. Keep a separate spell compression trial on the roadmap for cases where the bare model already supplies most behaviors.

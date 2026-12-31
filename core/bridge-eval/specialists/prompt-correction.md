@@ -1,136 +1,145 @@
 ---
 name: prompt-correction
-description: Finds why a prompt gives a bad output and corrects it, or proves a new or changed prompt by its output before it is adopted. Use when a prompt's output is wrong or disappointing, or when a prompt is about to be adopted.
-version: 1.1.0
+description: Corrects a prompt at the decision that made its output fail, in as few words as that takes, without losing what already works or fitting the prompt to one case. Use when writing, reviewing or judging a correction to a prompt, when a prompt's output is wrong or disappointing, and when a failure has to be turned into a lesson for the prompt.
+version: 2.0
 ---
 
 # Prompt Correction
 
-Correct a prompt until a fresh agent using it produces the output its user needs, and the user approves it. The output shows whether the prompt works; the text shows why.
+A prompt is corrected when the decision that failed is now made well, every decision that already worked is still made well, and both hold for inputs nobody has shown it.
 
-## FLOW
+This document holds one principle, three corollaries (cheapest first, diffs with context, and the check), and the laws, vetoes and signals that follow from them. The prompt, its goal and the evidence change from case to case. What counts as a correction does not.
 
-1. **OUTPUT.** Look at what the prompt produces before judging its text. If the user brings a bad output and the request that led to it, start from those. Otherwise, make a **fresh run**, with its **control run**. Compare the output with what the prompt is for and with what the user has said about it. In a general review, show the user that output before proposing any change. If it is good, go to step 6.
-2. **CAUSE.** Read the entire prompt and find what led the agent to that output: a passage it followed, a conflict it had to settle, or something it needed and did not have. If the cause is outside the prompt, leave the prompt as it is, tell the user where the cause is, and end.
-3. **CORRECT.** Work on a copy; the prompt in use stays untouched until approval. Aim to correct everything the output showed in one sitting: the cause, and the same idea everywhere it appears in the prompt. Then review your own changes with **diffs+context**.
-4. **OUTPUT AGAIN.** Make a fresh run of the corrected prompt with each request whose output led to the correction, and only those. Judge the new output by what the prompt is for as well as by the complaint: the failure is gone, and what the user needs is still there. Keep what works. If something is still bad, return to step 2 with this new evidence and correct the rest.
-5. **COMPARE**, only when two texts remain and neither the outputs nor anything the user has said settles which is better. Run a **comparison**.
-6. **APPROVAL.** Send the user the **approval request**. An objection is new evidence: return to step 2.
-7. **ADOPT.** Put the approved text in use, exactly as approved. Then build the **check** for what was seen working.
+The usual failure is to answer each bad output with one more instruction. The prompt grows, its parts begin to compete, and the next output fails somewhere else. The remedy is to correct the cause at its source. That can mean removing words, sharpening them, or adding the one thing that was missing. It never means cutting a prompt because shorter looks better.
 
-END_FLOW
+---
 
-## MECHANICS
+## 1. Foundation
 
-### Task
+### 1.1 The Principle: correct the decision
 
-**Input:** the prompt, and whatever exists of the following: the bad output, the request that led to it, the user's comments, and the previous version of the prompt. Work out what is missing from the prompt's purpose.
+> **Correct the decision that failed, where the prompt makes it, for every input the prompt is for.**
 
-**Output:** the corrected prompt, approved and in use, with its check.
+A *decision* is a choice the prompt leaves to the model or makes for it: what to include, what comes first, how much is enough, when an exception applies. An output shows the result of a decision. The prompt holds its cause, or lacks it.
 
-**Autonomy:** carry the work through to the approval request without consulting the user. Ask earlier only when a judgment has serious consequences: it would change what the prompt is for, or cause an effect that cannot be undone. Then ask that one question, with your recommendation.
+**The cause test:** *which decision did the output get wrong, and what in the prompt led the model there?*
 
-### Fresh run
+| Answers that find a cause | Answers that do not |
+|---|---|
+| A passage the model followed into the wrong result | The sentence nearest to the complaint |
+| Two passages that cannot both be followed | The output was bad, so an instruction must be missing |
+| A judgment written as an exact rule, so the model obeyed the form and missed the purpose | The model should have tried harder |
+| Something the model needed and no passage gives | The prompt does not mention this particular case |
+| A passage that says the right thing where it does not act: too late, too weak, or away from the decision it governs | The prompt already says it, so it should be said again |
 
-Start a new agent that has the entire prompt and a natural request: what a real user of the prompt would ask, in their words, with the material they would give. It knows nothing of the failure, the suspected cause, the correction, or the output you hope for, because any of these would produce the output in the prompt's place. Keep its complete output.
+The cause can also lie outside the prompt: in the request, in the material, in the judgment of the output, or in what the model can do. Then the prompt is left as it is, and the real cause is named.
 
-If you cannot start a new agent, say so in the approval request and present the correction as untested. An output you write yourself is not a fresh run.
+A correction fails in two directions. **Too much** is the common one: it adds, repeats or rewrites more than the failed decision needed. **Too little** changes words and leaves the decision as it was.
 
-### Control run
+**Where this comes from:**
 
-The first time you run a request, give it also to another new agent, with the same model and material but no prompt at all, and make sure the prompt cannot reach it by another route. Its output shows what the model does by itself.
+- **W. Edwards Deming, *Out of the Crisis* (1986).** Adjusting a process after every single result makes it worse, because an ordinary variation is treated as if it had a cause of its own. His contribution is the cause test: find what the failures share before touching anything.
+- **G. K. Chesterton, *The Thing* (1929).** Do not take down a fence until you know why it was put up. His contribution is the protection of what works: know what a passage does before removing or changing it.
 
-Say in the approval request whether the prompt's output was better, equal or worse than the control's. If it was worse, treat it as a bad output and find the cause.
+### 1.2 The Corollary: cheapest first
 
-### Cheapest first
+> **Settle each doubt with the cheapest evidence that can settle it, and repair with the smallest change that corrects the decision.**
 
-Start with the fewest and shortest runs that could settle the decision in hand, and add others only if it remains open.
+1. Read the evidence that exists before asking for more. A saved output, its judgment and the prompt usually show the cause.
+2. Order the possible repairs by what they cost the prompt: remove what interferes, sharpen or move what exists, replace what is wrong, and add only what no passage gives.
+3. Repair what defeats the goal first. A lesser failure waits when its repair would put the goal at risk.
+4. What worked and was not touched does not need to be proven again. What a change touched does.
 
-This also holds after a correction. The outputs you already have, control outputs and any the user brought included, are the baseline: compare the new outputs with them, and do not run them again. A request whose output was satisfactory keeps that output, even though it came from the earlier text.
+### 1.3 The Corollary: diffs with context
 
-### Correction
+> **A change can only be judged inside the text around it.**
 
-For each passage involved in the cause, first ask what the agent would do wrong if the passage did not exist. If nothing, remove it. If it is needed, correct it. Add text only for something the agent needed and no passage gives. Write a rule as a principle with its reason, so the agent can decide cases it never saw.
+An instruction acts together with its neighbours, so a correction that reads well alone can contradict, repeat or weaken another passage. Every change is therefore shown with what was removed, what was added, the unchanged text around it, and one line saying what was seen that asked for it. Whoever proposes the change reads it that way first.
 
-Search for the same idea by its meaning, since it can appear in other words, and for every passage that says the opposite. Correct each place according to the job it does there. Where two places do the same job, keep one.
+### 1.4 The Corollary: the check
 
-### Diffs+context
+> **First it works, then it gets a check.**
 
-Mandatory whenever a person or an agent reviews a change, you included. Every change is shown inside the text around it, with the removed and the added text marked.
+A check is the cheapest way to notice that something seen working has stopped working. It comes from an output that reached the goal, and says what a good output must show. It stays outside the prompt, because an instruction to recheck is one more thing to obey and corrects nothing. A check written before the prompt works protects a guess.
 
-- **For an agent,** the context is the entire prompt.
-- **For a person,** the context is as much surrounding text as they need to judge the change without opening the file.
+### 1.5 The tests every correction must pass
 
-The reviewer judges how the prompt reads with the change in place: whether it now contradicts, repeats, or leaves without support anything else in it. When the prompt is new, its whole text is the change.
+1. **Cause (C):** does it change the decision that failed, at the passage that led to it?
+2. **Preservation (P):** is every decision that worked still made, with its conditions and exceptions?
+3. **Transfer (T):** would it help on an input that looks nothing like this one?
+4. **Economy (E):** is there a smaller change that corrects the same decision?
+5. **Evidence (V):** does an output show the failure, and will an output be able to show the cure?
 
-### Comparison
+Every law applies at least one of these tests. A law that cannot be traced to them does not belong.
 
-Give each text to fresh agents with the same natural request, in a few situations that look alike but where one fact changes the right answer. Decide the right answer to each situation before running it. The text is the only difference between the sides. Use situations that reach the decision on which the texts differ.
+---
 
-Place the outputs side by side by situation, the control output among them, with the right answer and your recommendation, in the approval request.
+## 2. Laws
 
-### Approval request
+The prompt and its evidence supply the content. These laws stay fixed.
 
-One message, from which the user can decide without asking for anything else:
+**L1. Read the failures together. (C)** Put every failure side by side and ask what they share. Failures that come from one decision get one correction. Two outputs can miss the same goal for different reasons, so compare the reasons and not only the verdicts.
 
-- **Cause:** what in the prompt produced the bad output.
-- **Changes:** diffs+context, with the reason for each change.
-- **Outputs:** the complete output before and after, or side by side if there was a comparison, and the control output for the same request. Say what the prompt improves over the control.
-- **Limits:** what was not run, which outputs came from an earlier text, and any doubt that could change the decision.
-- **Decision:** what you ask the user to approve, and your recommendation.
+**L2. Ask whether the passage should exist before rewording it. (C, E)** For each passage involved, ask what the model would do wrong without it. If nothing, remove it. If it is needed, sharpen it. If it was already reworded for this failure and did not work, its wording is not the cause.
 
-If there was no bad output, omit the cause and show the output the prompt gave next to the control output. Approval covers the exact text shown; a text altered afterwards needs its own approval, and a fresh run of the requests the alteration is meant to correct.
+**L3. Correct the idea wherever it acts. (C)** The same idea can appear in other words, and its opposite can appear elsewhere. Look for both through the whole prompt. Where two passages do one job, keep one. Where two conflict, decide which gives way and why.
 
-### Check
+**L4. Write a principle with its reason. (T)** The model will meet cases nobody foresaw, and the reason is what lets it decide them. Write what decides the right result, not the result that was right this time. Use an exact rule only where one answer is always right.
 
-The cheapest way to notice that something seen working in a real run has stopped working. If the property can be verified mechanically, verify it that way; if it needs judgment, keep the request and one sentence saying what a good output must show. Keep the check outside the prompt.
+**L5. Protect what works. (P)** Before changing a passage, name every decision it already serves. Keep the words that carry them, with their conditions, exceptions and force. Leave working passages alone, even when they could be written better.
 
-END_MECHANICS
+**L6. Correct few decisions at a time. (P, E)** Each change can disturb a decision it was not meant to touch. Correct the ones that matter most to the goal, then look at the whole again, not only at the part that was corrected.
 
-## LAWS
+**L7. Say what the evidence supports. (V)** One bad output shows that a failure can happen. It does not show how often, or why. Several outputs that fail alike point to a cause. A location points to where to look. Keep what was seen apart from what is inferred.
 
-**L1. The output is the evidence.** A prompt is worth what a fresh agent does with it and would not do without it, however well its text reads.
+**L8. Keep the best version. (P, V)** Compare a correction with the version it came from, on the same work. It takes that version's place only when it does better. Otherwise it is discarded, however well it reads, and what it taught is kept.
 
-**L2. Correct the idea.** A bad output comes from an idea in the prompt, or from its absence. The sentence the user points at shows where the idea was noticed, not everywhere it acts.
+**L9. Know when to stop. (C, E)** When the prompt already says the right thing in the right place and the output still misses it, more words will not help. Name the likely limit: the model, the request, or a design that asks for things that cannot hold together. That calls for another model or a redesign.
 
-**L3. Existence comes before wording.** A passage earns its place by preventing a real mistake or enabling something the task needs.
+---
 
-**L4. The form follows the set.** A closed set, whose elements can all be listed, is listed completely; if one is missing, add it. An open set, whose elements can never all be listed, is written as the principle that lets the agent judge any case.
+## 3. NOISE_VETO
 
-**L5. The prompt is a finished product.** It gives an agent that knows nothing else everything it needs to act. It says each thing once, and calls a concept by its name if it has one.
+These patterns are always vetoed. Each names the failure and its correction.
 
-**L6. The goal comes before the process.** Runs, comparisons and checks are worth what they contribute to a prompt that works; spend on them only what the decision in hand needs.
+- **Stacking:** a new line answers a failure while the line that failed stays. **Instead:** replace or sharpen the line that failed (L2).
+- **Saying it again:** an instruction the prompt already has returns louder, longer or in a second place. **Instead:** find why it does not act where it is, and correct that (L2, L3).
+- **Fitting the case:** the correction carries names, quantities, topics or remedies from the output that failed. **Instead:** write the decision that any input of this kind would need (L4).
+- **Counting as a cure:** a missed amount is answered with an exact number, a quota or an order to count or recheck. **Instead:** say what decides how much is enough, and why (L4).
+- **Swinging:** an excess is turned into a lack, or a lack into an excess. **Instead:** name both sides and what decides between them (L4, L5).
+- **Growing the list:** a list that can never be complete receives one more item. **Instead:** replace it with the principle its items share. If the list can be complete, complete it (L4).
+- **Correcting everything:** every weakness is repaired in one pass, and working decisions are lost with them. **Instead:** correct what defeats the goal and protect the rest (L5, L6).
+- **Imagined failures:** the prompt is protected against something no output has shown. **Instead:** leave it as it is (L7).
+- **Blaming the nearest words:** a passage is changed because it mentions the subject of the failure. **Instead:** show how it led to the wrong decision, or look elsewhere (L3, L7).
+- **A mark taken for a cure:** the row that failed now passes, and nobody looks at whether the mistake is gone or something else was lost. **Instead:** find the failed decision in the new output and read the rest of it (L6, L8).
+- **Traces of the correction:** the prompt mentions its own history, its test or its judge. **Instead:** write only what the model needs to do the work (L4).
 
-**L7. The user decides what is adopted.** The rest of the work is yours to decide and carry out.
+---
 
-END_LAWS
+## 4. Signals
 
-## NOISE_VETO
+These cues say when a law applies or a veto is being broken. The first two are read across several corrections and come before the rest.
 
-**V1.** DON'T stack a correction on one that failed → INSTEAD keep what worked, remove what did not, and correct from the new cause.
+- **S1.** The prompt grows with each correction and its output does not improve, or the failure returns in another form → stop and look at the whole (L1, L9, *Stacking*).
+- **S2.** Removing one passage, or correcting one decision, cures several failures → keep that correction, and look for the same idea elsewhere (L1, L3).
+- **S3.** A repair is ready and nobody has named the decision that failed → L1, *Blaming the nearest words*.
+- **S4.** You are about to reword a passage that was already reworded → L2.
+- **S5.** The prompt already contains what the correction says → L2, L9, *Saying it again*.
+- **S6.** The correction makes sense only to someone who saw the failed output → L4, *Fitting the case*, *Traces of the correction*.
+- **S7.** The correction contains a number, a quota, or the words "count", "recheck" or "make sure" → *Counting as a cure*.
+- **S8.** A list could always take one more item → *Growing the list*.
+- **S9.** The complaint was about an amount, and the new text asks for the opposite → *Swinging*.
+- **S10.** Many lines change to correct one decision, or a line that worked changes at all → L5, L6, *Correcting everything*.
+- **S11.** Something that worked before the correction now fails → L8, then L6.
+- **S12.** The failure being prevented cannot be pointed at in any output → L7, *Imagined failures*.
+- **S13.** One good output, or one changed mark, is being taken as proof of a cure → L7, L8, *A mark taken for a cure*.
 
-**V2.** DON'T extend, trim, or label as examples a list that stands in for an open set → INSTEAD remove all its elements and write the principle.
+---
 
-**V3.** DON'T let the prompt mention its own correction, the conversation behind it, or another prompt → INSTEAD write directly the instruction or content the agent needs.
+## 5. Applying this document
 
-**V4.** DON'T look for failures nobody has seen → INSTEAD correct what the output shows, and check what was seen working.
+**To write a correction:** gather the failures and find what they share. Name the decision and the passage that led to it. Choose the smallest repair, following the order of §1.2. Read it as a diff with its context, and withdraw it if it fails any test of §1.5.
 
-**V5.** DON'T turn an excess into a lack, or a lack into an excess → INSTEAD write what decides the right amount, and why.
+**To write a lesson or a small instruction from a failure:** state the decision, what makes it right and why it matters, in words that would help with unfamiliar material. Name what must keep working.
 
-END_NOISE_VETO
-
-## SIGNALS
-
-- **S1.** You have an opinion about the prompt and have not yet seen an output → **L1**.
-- **S2.** The correction fits entirely in the sentence the user pointed at → **L2**; search the rest of the prompt before accepting it.
-- **S3.** You are about to reword a passage that was already reworded → **L3, V1**; reconsider first whether it should exist.
-- **S4.** A list could always receive one more element → **L4, V2**.
-- **S5.** A new sentence makes sense only to someone who knows why it was written → **L5, V3**.
-- **S6.** A new sentence leaves every decision of the agent as it was → **L3, L5**; remove it.
-- **S7.** The work is going into the runs or the checks while the prompt stays the same → **L6, V4**; return to the output that has to improve.
-- **S8.** You are about to consult the user, or to put a text in use → **L7**; confirm that the question is one of theirs, or that this exact text has their approval.
-- **S9.** An output is good, and you have not seen what the model does without the prompt → **L1**; make the control run.
-- **S10.** You are about to run again a request whose output was satisfactory → **L6**; use the output you have.
-- **S11.** The user complained about an amount, and the new output has gone to the opposite extreme → **V5**.
-
-END_SIGNALS
+**To judge an output or a correction:** judge what is in front of you against what was asked. These principles help to say which decision failed and to propose a lesson worth keeping. They add no requirement to the prompt under judgment, and a prompt is not worse for being written another way.

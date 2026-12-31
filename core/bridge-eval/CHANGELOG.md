@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.7.0
+
+- Lite for flows: `fast-flow.mjs` runs Overkill Fast on a conversation or a project, with one line tried first and Lite's specialists. Each version of a project runs in its own fresh copy, and the report shows whole conversations, commands and changes. When the flow lives inside a larger project, name its files in `flow`; the rest is copied as it is, images included. Experimental.
+- Full for flows: `full-flow.mjs` runs Overkill Max on a conversation or a project, with two contrasting people, one line tried first and Lite's specialists. The report shows both people and every whole run. Experimental.
+- Four modes, each in Lite or Full: `--prompt-optimization`, `--prompt-design`, `--flow-optimization` and `--flow-design`. They replace `--prompt-correction`, `--feature`, `--full`, `--optimize` and `--create`. Fresh runs and suites remain for systems that cannot be run as one flow.
+- Full for prompts runs Max with Lite's specialists, one-line trial and saved calls. Its report covers both cases, versions, replacements, second looks and the stopping reason.
+- A run that stops at its call limit saves the calls already running, so all of them resume.
+- `prompt-correction` is rewritten as principles that any writing or judging call can carry. `prompt-test` is retired.
+- Bridge-eval Lite for prompts: `fast.mjs` runs Overkill fast from the prompt alone, sends whole specialists to the calls that decide and reports the diagnosis, the prompt-proof, every message and the cost. Experimental.
+- One line is tried before anything longer is written. If it does the whole job, the work ends. If it gets most of the result, the first draft is built from it. If it does as well as the prompt being optimized, it replaces it, and the report shows what it no longer says.
+- The same command corrects, redesigns and creates prompts. It returns a proposal only when it has something to ask. Experimental.
+- `default-practices` says when a judgment is good enough: the goal is met and no consequential error remains or is hidden.
+- A failed Codex call now records Codex's own reason.
+- Model eligibility is enforced here for any provider.
+- `blind` uses Overkill's Council.
+- Lite uses two executors. A medium model answers against the bare request, and a large one decides between versions. Bridge-eval refuses to compare versions on anything smaller.
+- Lite rewrites the whole prompt, checks it, then makes one justified correction per failed decision and stops. A critical failure earns one rapid correction.
+- Reports say which version won and why, who won the goal, and what supports each rule won: evidence, a shorter prompt or the judge's choice.
+- Signal and Default Practices guide the preparation, the writing and the adoption, with no extra calls.
+- Unseen requests are optional research.
+- Replacement is a judgment. An outcome no rule describes stays unresolved with its reason.
+- Costs leave cached reads out and show them beside the total.
+- Matched workflow trials run on the claude host with verified hooks.
+
 ## 1.5.0
 
 - `--prompt-correction` is a fifth mode. It finds out whether a prompt makes a model do its work better than the same model does alone, corrects it at most twice and keeps the proof. `prompt-test` is its process.

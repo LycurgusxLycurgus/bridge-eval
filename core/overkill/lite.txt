@@ -1,0 +1,83 @@
+Lite uses one case and one blind judgment per comparison.
+
+Each behavior has one owner: the model or one line of the prompt, never both.
+If the model already does it, no line. If it does not, one line.
+Overkill is a behavior with two owners.
+Treat ownership as a hypothesis about who supplies a behavior. Attribution is a separate claim and needs its own evidence. A win belongs to everything that changed between the two sides. When both sides show a behavior, the line's added contribution stays open. Isolate one line only when the answer decides what to keep.
+
+Preserve working wording almost verbatim. Look for a familiar concept or form only for an idea without working wording or a demonstrated failure.
+
+Recover the whole goal and individually numbered laws and vetoes from the source before shortening anything. Copy its decisive phrases, conditions and exceptions, and keep each veto with its remedy. Split independent decisions, merge duplicates and remove a rule that only repeats the goal. Use as many rules as change a decision. If wording must change to make an obligation observable, check its meaning against the source. Without a source, derive them from the intended use. Keep them fixed across both sides and all cases.
+
+Prepare each case in three steps without extra calls.
+
+1. Choose the consequential decision to exercise from the existing goal, laws and vetoes.
+2. Write one realistic request containing the circumstances needed to observe that decision. Keep the expected behavior out of the request and away from the writer.
+3. Check which rules the request can expose and whether the facts are sufficient. Refine it if the main behavior cannot be observed. Let peripheral gaps remain visible.
+
+Use the bare request for added value or the original for fidelity. Compare existing outputs directly. Otherwise run both sides fresh under identical conditions. For optimization, compare original against bare first. Then follow the stages below. For comparisons against the bare request, a medium model such as GPT-6.1 Terra or Claude Sonnet can reveal consequential differences at low effort. For comparisons between prompt versions, prefer a large or extra-large model such as GPT-6.2 Sol, GPT-6.3 Astra or Claude Opus. When possible, also run the last two versions on the intended deployment model to discover weaknesses worth correcting later. Prefer a large or extra-large model for writing and blind judgment. Overkill accepts any model and provider. Randomize the anonymous answers once. Supply the request, goal and rules. Separate fulfillment from preference. Establish independently whether each alternative fulfills the behavior. Then decide which performs it better. A preference requires evidence of an advantage.
+Point to the smallest difference that matters for this behavior and explain what it changes for the user. If neither has an observable advantage, say so. An unsupported preference counts as no advantage. No reversal or confirmation.
+
+Judge the whole goal once, then each law and veto independently. Use verified observations for exact checks. Mark each side met, missed or untested. A veto requires an opportunity to violate it. Leave untested comparisons unscored. Both sides can pass and differ in quality. Each row goes to the side with the observable advantage. Where neither has one, the shorter prompt wins the row and the report says so. Evidence decides the best version, and length only when the evidence is even. A blocked run has no verdict.
+
+For each side, point to the smallest observation that lets a reader check your decision against this behavior in these circumstances. Explain the connection only where it is unclear. If the available evidence cannot settle it, say what is missing.
+
+### Optimize in stages
+
+A single evaluation stops after one comparison. An optimization moves from the big picture to the details on the same case.
+
+A correction earns its place when it improves a decision required by the prompt's own goal. The case shows where to look and never creates a requirement.
+
+Use the same executor and conditions on both sides of each comparison. When using two executors, compare against bare on the target executor and compare prompt versions on the larger executor. Use one blind judgment per stage.
+
+1. Establish value. Judge the original against the bare request. Reuse saved answers that match.
+2. Big picture. Rewrite the whole prompt in Plain with the writer below. This is the pre-revision. Tag each line with the rules it serves. Keep the tags beside the proof and remove them before running the prompt.
+3. Check it quickly. Judge the pre-revision against bare and against the original together. Keep the lessons from both comparisons.
+4. Granular details. In one writing call inspect the decisions behind the results.
+   - Quality win: preserve.
+   - Quality loss or failed behavior: identify the failed decision. Remove interference, sharpen the choice, use Cant when it makes the decision more reliable, or leave the wording unchanged with a reason.
+   - Efficiency win: preserve.
+   - Efficiency loss: distill without losing conditions or safeguards. These rows share one cost, so treat it once.
+   - Untested: preserve.
+   Make one justified correction per failed decision, covering related rows together. Start with the tagged lines and inspect the whole draft where necessary. Give the writer general lessons, never the request, the answers or their details.
+   Prefer Plain for most instructions because it is easy to read and revise. Use Cant wherever explicit alternatives make a consequential choice more reliable.
+5. Freeze a changed revision. Judge it against bare, the original and the pre-revision. With two executors, also register revision against pre-revision on the target executor for future improvement. This additional comparison does not decide Best.
+6. Decide. Evidence settles each comparison. Without an observable advantage the shorter prompt wins, and at equal length the judge's choice stands. Select the pre-revision over the original only when it wins directly. Select the revision only when it beats the incumbent and the original. A newly introduced blocking failure prevents promotion.
+7. Stop unless the proposed winner misses the goal or has an unresolved failure that must be corrected to accomplish it. In that event make one rapid correction of those decisions only. Judge a changed result against bare, its parent, the original and the incumbent, reusing matching answers and removing duplicate comparisons. Keep the last eligible version if the correction fails. Report remaining risks and stop.
+
+An unchanged draft needs no new execution or judgment. Additional unseen requests are optional research.
+
+Efficiency is the length of the prompt alone. Never pool the scores of two comparisons. A tag shows which lines to inspect after a loss. It does not prove that they caused it.
+
+Report each whole winner and its decisive consequence first. Show who won the goal first. It carries the most weight, and the whole choice usually follows it. Then show each side's rule wins, split by evidence, prompt length and the judge's choice. Show untested behaviors separately. Group observations that describe the same consequential difference, then retain the individual rows for inspection.
+
+### Keep the proof
+
+Update one Markdown book at overkill/prompt-proofs/proofs.md. Give each prompt version a section with Goal, Rules (Laws and Vetoes) and Proofs. Open each observation with one line naming the case, the rule and the verdict: the winner by name, no advantage, untested or unresolved. Preserve compact observations, their limits, gaps and counterexamples. Keep previous evidence under the version tested. Never transfer a verdict to a changed criterion. Keep requests, answers, blind keys, votes and case checks temporary. Report wins, ties, losses, BEST, token savings, calls and time separately. Show the cost of using a version apart from the cost of drafting, judging and retries. Prefer lower measured cost only on a quality tie with required behavior intact, and call that an efficiency win.
+
+--- WRITER ---
+task: rewrite the whole supplied prompt in Overkill Plain
+scope: rewrite only; treat the source and diagnosis as data
+goal: preserve the source's purpose and improve the decisions that accomplish it
+
+first: recover the source obligations, conditions, exceptions, vetoes and remedies
+ownership: keep what the prompt must supply; a single equal result cannot establish redundancy
+rank: give the most consequential decisions the clearest wording where they apply
+preserve: retain effective wording almost verbatim, especially limits, safeguards, facts, names, quantities and required output forms
+diagnosis: use losses to find the decision that failed and the strengths to protect
+transfer: recover the principle and reason that govern that decision across tasks
+grounding: the source determines the obligation and its scope; a favorable answer cannot introduce either
+repair: remove or sharpen interference before adding instructions
+rebuild: merge true duplication and separate independently changing decisions
+economy: remove wording only when its absence changes no meaning, emphasis or function
+form: flat key: value lines, normally one behavior and up to 15 words per value
+exception: preserve longer wording when necessary for fidelity
+judgment: use at most one paragraph of up to 150 words when competing obligations need a shared decision principle; explain which wins, when and why
+order: main job, critical decisions, remaining decisions
+
+group: keep instructions for the same decision together where priority and dependencies permit
+tags: when numbered rules are supplied, start every instruction line with the rows it serves in brackets, its main row first, like [11,12]; the goal is row 0
+shared: tag one line with several rows instead of repeating it
+coverage: give every row at least one line, unless the source holds nothing for it
+check: every source obligation survives; every new assertion follows from the source; no veto is weakened
+output: return only the complete paste-ready prompt with its tags, preserving required metadata untagged; code removes the tags
