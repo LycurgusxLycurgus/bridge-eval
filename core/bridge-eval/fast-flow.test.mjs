@@ -62,7 +62,7 @@ test('each deciding call carries its specialists whole, and the agent, the perso
   }
   for(const id of ['answer-original-1','person-original-1','look-full'])assert.equal(guided(id,'THE TASK',FLOW_HELP),'THE TASK');
   const c={goal:'GOAL',parts:['P'],rules:[]};
-  assert.ok(!lineMessage('environment',c).includes('amplifying')&&lineMessage('specific',c).includes('\namplifying: '));
+  assert.ok(!lineMessage('project',c).includes('amplifying')&&lineMessage('specific',c).includes('\namplifying: '));
 });
 
 // A scripted model behind the real runner. As the agent of a project it writes a file in the folder where it runs, and says which session it continues.
@@ -130,4 +130,36 @@ test('a proposal is filed for the person to answer',()=>folder(async base=>{
   const {report}=await optimize({name:'N',mode:'create',idea:'THE IDEA',hosts,registry},path.join(base,'r'));
   assert.equal(path.basename(report),'proposal.md');
   assert.ok(fs.readFileSync(report,'utf8').includes('THE QUESTION')&&fs.existsSync(path.join(base,'r','proposal.json')));
+}));
+
+
+test('commits remain visible and a fresh state is copied before a partial retry',()=>folder(async dir=>{
+  let copy;const live={slot:f=>f(),calls:[],launch:async(id,host,text,cwd)=>{copy=cwd;return {session:'S',text:'ok'}}};
+  const open=projects(dir,{hosts:{medium:{}}},live),files=[{path:'AGENTS.md',content:'old'}];
+  const first=await open('first',files);await first.say('answer-first-1','go');
+  fs.writeFileSync(path.join(copy,'work.txt'),'committed');
+  const {spawnSync}=await import('node:child_process');
+  for(const args of [['add','work.txt'],['-c','user.name=Test','-c','user.email=t@example.invalid','commit','-qm','work']])assert.equal(spawnSync('git',args,{cwd:copy}).status,0);
+  fs.writeFileSync(path.join(copy,'staged.txt'),'staged');spawnSync('git',['add','staged.txt'],{cwd:copy});
+  const before=fs.readFileSync(path.join(copy,'.git','index'));const left=await first.fresh();assert.match(left.changes,/committed/);assert.deepEqual(fs.readFileSync(path.join(copy,'.git','index')),before);
+  const state=path.join(dir,'states','first-2');const restored=await open('retry',[{path:'AGENTS.md',content:'new'}],{version:'first',conversation:2,files});await restored.say('answer-retry-1','go');
+  assert.equal(fs.readFileSync(path.join(state,'AGENTS.md'),'utf8'),'old');assert.equal(fs.readFileSync(path.join(copy,'AGENTS.md'),'utf8'),'new');
+}));
+
+
+test('hooks supply session context before each message',()=>folder(async dir=>{
+  const script=path.join(dir,'hook.cjs');fs.writeFileSync(script,"let s='';process.stdin.on('data',x=>s+=x).on('end',()=>{let x=JSON.parse(s);process.stdout.write(JSON.stringify({hookSpecificOutput:{additionalContext:x.hook_event_name}}))})");
+  const config=JSON.stringify({hooks:{SessionStart:[{hooks:[{command:'"'+process.execPath+'" "'+script+'"'}]}],UserPromptSubmit:[{hooks:[{command:'"'+process.execPath+'" "'+script+'"'}]}]}});
+  const received=[];const open=projects(dir,{hosts:{medium:{}},hooks:true},{slot:f=>f(),calls:[],launch:async(id,host,text)=>{received.push(text);return {session:'S',text:'ok'}}});
+  const place=await open('hooks',[{path:'AGENTS.md',content:'a'},{path:'.codex/hooks.json',content:config}]);
+  await place.say('answer-hooks-1','first');await place.say('answer-hooks-2','next');await place.fresh();await place.say('answer-hooks-3','later');
+  assert.match(received[0],/SessionStart[\s\S]*UserPromptSubmit[\s\S]*first/);assert.doesNotMatch(received[1],/SessionStart/);assert.match(received[2],/SessionStart[\s\S]*later/);
+}));
+
+test('a hook that names its installed folder runs in the copy',()=>folder(async dir=>{
+  const from=path.join(dir,'installed'),received=[];fs.mkdirSync(from);
+  const command='"'+process.execPath+'" "'+from.replaceAll('\\','/')+'/hook.cjs"',script="process.stdout.write(JSON.stringify({hookSpecificOutput:{additionalContext:'ran in '+__dirname}}))";
+  const files=[{path:'hook.cjs',content:script},{path:'.codex/hooks.json',content:JSON.stringify({hooks:{UserPromptSubmit:[{hooks:[{command}]}]}})}];
+  let cwd;const open=projects(dir,{hosts:{medium:{}},hooks:true},{slot:f=>f(),calls:[],launch:async(id,host,text,at)=>{cwd=at;received.push(text);return {session:'S',text:'ok'}}},from);
+  await (await open('own',files)).say('answer-own-1','first');assert.ok(received[0].includes('ran in '+cwd));
 }));

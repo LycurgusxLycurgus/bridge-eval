@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.1
+
+- Flows follow Overkill 0.2.1: a project is tried in at least two conversations, rules are labelled direction, continuity or correction, and a repair is tried only from where it could matter.
+- The state before each later conversation is saved, private Git state included, so a partial retry can be repeated.
+- `examples` keeps two cases with their contracts, a good and a bad flow for each and one strong line. `try.mjs` runs any flow on them.
+- `hooks` runs the project's own Codex hooks in a clean trial, and `helpers` lets the agent start helpers.
+- `line` also takes a line of yours in place of the one it writes.
+- Changes the agent commits show in the report, and its own Git index is never touched.
+- The prompt-writing specialist is Monoprompting 3.0.
+
 ## 1.7.0
 
 - Lite for flows: `fast-flow.mjs` runs Overkill Fast on a conversation or a project, with one line tried first and Lite's specialists. Each version of a project runs in its own fresh copy, and the report shows whole conversations, commands and changes. When the flow lives inside a larger project, name its files in `flow`; the rest is copied as it is, images included. Experimental.

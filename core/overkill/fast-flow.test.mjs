@@ -114,7 +114,7 @@ test('a flow is created from an idea, as a conversation or inside a project',asy
   assert.ok(sentTo(w,'draft-create').includes('THE IDEA')&&sentTo(w,'draft-create').includes('create a conversation flow'));
   for(const start of [[],project]){
     const p=place(),w=world({},{'draft-create':files(['AGENTS.md','NEW'])}),r=await fastFlow({mode:'create',idea:'THE IDEA',files:start,call:w.call,open:p.open});
-    assert.deepEqual([r.type,p.opened.create.map(f=>f.path).sort()],['environment',start.length?['AGENTS.md','old.txt','run.mjs']:['AGENTS.md']]);
+    assert.deepEqual([r.type,p.opened.create.map(f=>f.path).sort()],['project',start.length?['AGENTS.md','old.txt','run.mjs']:['AGENTS.md']]);
     assert.equal(p.opened.create.find(f=>f.path==='AGENTS.md').content,'NEW');
   }
 });
@@ -139,4 +139,46 @@ test('a lost mark is looked at again in both runs, and a tie keeps the flow in u
   assert.deepEqual([names(r),r.winner.name,r.versions[0].failed.map(f=>f.id)],[['original','full'],'full',['own rule 1']]);
   const same=world({},{'distill-full':original.replace('long','LONG')});
   assert.equal((await fastFlow({original,call:same.call})).winner.name,'original');
+});
+
+
+test('contract type and form stay independent and project conversations start fresh',async()=>{
+  for(const form of ['text','files'])for(const type of ['conversation','project']){
+    const w=world({}, {contract:JSON.stringify({...contract,type}),...(form==='files'?{'distill-full':JSON.stringify({files:[]} )}:{})}), opened=[],fresh=[];
+    const input=form==='text'?original:[{path:'AGENTS.md',content:original}];
+    const open=async(name,files)=>{opened.push(files);return {say:async(id,text)=>({text:'answer',commands:[]}),fresh:async()=>{fresh.push(name);return {changes:'left'}},end:async()=>({starting:files,diff:'',files})}};
+    const r=await fastFlow({original:input,case:{input:'first',person:'private',later:['later']},call:w.call,open});
+    assert.equal(r.type,type);assert.equal(r.form,form);
+    const run=r.versions[0].run;
+    assert.equal(run.turns.filter(t=>t.fresh).length,type==='project'?1:0);
+    if(type==='project'){assert.ok(opened.every(f=>f[0].path==='AGENTS.md'));assert.ok(fresh.length);assert.match(w.sent.find(x=>x.id==='person-original-2').text,/A new conversation begins/)}
+  }
+});
+
+
+test('a project repair retries selected and failed marks from a later conversation',async()=>{
+  const w=world({original:'fff',correct:'pfp'}, {contract:JSON.stringify({...contract,type:'project'}),
+    'draft-correct':JSON.stringify({files:[{path:'AGENTS.md',content:'draft'}]}),
+    'final-correct-final-1':JSON.stringify({files:[{path:'AGENTS.md',content:'fixed'}]}),
+    'focus-correct-final-1':JSON.stringify({from:2,parts:[],rules:[],why:'local'}),
+    'judge-correct-final-1':JSON.stringify({parts:[{part:2,mark:'pass',evidence:'fixed'}],rules:[],lessons:[]})});
+  const opens=[];const open=async(name,files,from)=>{opens.push({name,from});return {say:async()=>({text:'answer',commands:[]}),fresh:async()=>({changes:'left'}),end:async()=>({starting:files,diff:'',files})}};open.resumes=true;
+  const r=await fastFlow({original:[{path:'AGENTS.md',content:'old'}],case:{input:'first',person:'private',later:['later']},call:w.call,open});
+  const v=r.versions.find(v=>v.name==='correct-final-1');assert.equal(v.tried.from,2);assert.deepEqual(v.tried.selected,['own part 2']);assert.equal(v.own.parts[0].carried,true);assert.equal(v.own.rules[0].carried,true);assert.equal(opens.find(x=>x.name===v.name).from.version,'correct');
+});
+
+test('a change that reaches the first conversation is tried whole, and a second repair starts from files that exist',async()=>{
+  const later={original:'fff',correct:'pff'},flow=text=>JSON.stringify({files:[{path:'AGENTS.md',content:text}]}),answers=(first,second)=>({contract:JSON.stringify({...contract,type:'project'}),'draft-correct':flow('draft'),'final-correct-final-1':flow('one'),'final-correct-final-2':flow('two'),
+    'focus-correct-final-1':JSON.stringify({from:first,parts:[],rules:[],why:'W'}),'focus-correct-final-2':JSON.stringify({from:second,parts:[2],rules:[],why:'W'}),
+    'judge-correct-final-1':first===1?marked('pfp'):JSON.stringify({parts:[{part:2,mark:'fail',evidence:'E'}],rules:[{rule:1,mark:'pass',evidence:'E'}],lessons:[{parts:[2],rules:[],behavior:'B',impact:'I',protect:'P'}]}),
+    'judge-correct-final-2':JSON.stringify({parts:[{part:2,mark:'pass',evidence:'E'}],rules:[],lessons:[]})});
+  for(const [first,base] of [[1,'correct-final-1'],[2,'correct']]){
+    const w=world(later,answers(first,2)),opens={};
+    const open=async(name,files,from)=>{opens[name]=from;return {say:async()=>({text:'answer',commands:[]}),fresh:async()=>({changes:'left'}),end:async()=>({starting:files,diff:'',files})}};open.resumes=true;
+    const r=await fastFlow({original:[{path:'AGENTS.md',content:'old'}],case:{input:'first',person:'private',later:['later']},call:w.call,open});
+    assert.equal(!!opens['correct-final-1'],first!==1);
+    // The first repair saved no files before conversation 2 when it began there, so the second takes them from the draft.
+    assert.equal(opens['correct-final-2'].version,base);
+    assert.deepEqual([r.winner.name,r.winner.perfect,r.winner.run.turns.filter(t=>t.fresh).length],['correct-final-2',true,1]);
+  }
 });

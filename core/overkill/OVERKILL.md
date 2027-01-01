@@ -1,4 +1,4 @@
-# Overkill 0.2.0 beta
+# Overkill 0.2.1 beta
 
 task: write or correct a prompt from the behavior the person wants  
 original: preserve it  
@@ -45,21 +45,42 @@ Never count words or items for the judge. Writers see the contract, the lessons 
 2. Write one realistic request containing the circumstances needed to observe that decision. Keep the expected behavior out of the request and away from the writer.
 3. Check which rules the request can expose and whether the facts are sufficient. Refine it if the main behavior cannot be observed. Let peripheral gaps remain visible.
 
+### Read a prompt back
+
+When the person wants to read or edit a compact prompt, send this with the prompt after it. It changes nothing in the prompt itself.
+
+```text
+Transform this prompt to plain Markdown and output it as a normal response so it's easy for me to understand it and modify it.
+
+And also give me an output example where I can see what the final output of the prompt looks like:
+```
+
 ### Keep the proof
 
 Update one Markdown book at overkill/prompt-proofs/proofs.md. Give each prompt version a section with Goal, Rules (Laws and Vetoes) and Proofs. Open each observation with one line naming the case, the rule and the verdict: the winner by name, no advantage, untested or unresolved. Preserve compact observations, their limits, gaps and counterexamples. Keep previous evidence under the version tested. Never transfer a verdict to a changed criterion. Keep requests, answers, blind keys, votes and case checks temporary. Report wins, ties, losses, BEST, token savings, calls and time separately. Show the cost of using a version apart from the cost of drafting, judging and retries. Prefer lower measured cost only on a quality tie with required behavior intact, and call that an efficiency win.
 
 ## Fast for agentic flows
 
-A flow is the text that guides a conversation, or the files of a project where an agent works. Fast runs each version with one person who answers from a private account. It judges the whole run, then corrects, redesigns or optimizes the flow, or creates one from an idea.
+A flow guides an agent through work that takes several decisions. What it promises decides its type:
+
+- **A conversation** delivers its result within one exchange.
+- **A project** promises that what was decided and done survives that exchange. Fast closes the conversation and opens a fresh one over the files the first one left, so you see what the flow really remembers.
+
+Either can be one text or several files. Three things carry a flow, and each rule of its contract says which one it serves. **Direction** leads the work to what this person needs. **Correction** lets what they say, or what the work shows, change it. **Continuity**, in a project only, keeps what the next conversation has to find. Any way of getting there counts, even a single line. A heading that announces it earns nothing.
+
+Fast runs each version with one person who answers from a private account. It judges the whole run alone against the contract, and code compares the marks. Then it corrects, redesigns or optimizes the flow, or creates one from an idea.
 
 The four modes are `improve`, which diagnoses and chooses the next step; `redesign`, which rethinks the result; `optimize`, which preserves the meaning while reducing cost; and `create`, which starts from an idea. The steps and messages are in [fast-flow.txt](fast-flow.txt); `fast-flow.mjs` does the same work in code.
 
-Supply `original` as text or as `[{path, content}]`, or supply `idea` with `files` for a project. Supply `call(id, size, text)` for fresh model calls. For a project also supply `open(name, files)`, which puts the version in a fresh copy and returns `say(id, text)` and `end()`. The agent continues in one session for that version. When the flow is only part of the project, supply only its files and name the others in `around`. Every copy holds them unchanged, only what a run changes in them is shown, and they do not count in the size. Optionally supply `person`, `decisions` and `case: {input, person}`. The case holds the first message and the person's private account; Fast prepares what is missing.
+Supply `original` as text or as `[{path, content}]`, or supply `idea` with `files` for a project. Supply `call(id, size, text)` for fresh model calls. For a project, or a flow made of files, also supply `open(name, files)`, which puts the version in a fresh copy and returns `say(id, text)`, `fresh()` and `end()`. The agent continues in one session until `fresh()` starts the next conversation and returns the changes so far. A project given as one text is placed as `AGENTS.md`. When the flow is only part of the project, supply only its files and name the others in `around`. Every copy holds them unchanged, only what a run changes in them is shown, and they do not count in the size. Optionally supply `person`, `decisions` and `case: {input, person, later}`. The case holds the first message, the person's private account and, for a project, how each later conversation begins; Fast prepares what is missing.
 
 A redesign or creation returns a proposal when it has a question or leaves an original part or rule unaccounted for. Once the person agrees, pass `design` back to continue. Use a medium model for the agent, the person and the missing case, and a large model for the rest. These sizes are suggestions.
 
-In a design the goal decides, then what passed, then the smaller flow. In an optimization the meaning must survive first. A tie keeps the version in use. Fast makes at most two targeted repairs. A corrected, redesigned or created flow ends there; optimizing it is a separate run.
+In a design the goal decides, then what passed, then the smaller flow. In an optimization the meaning must survive first. A tie keeps the version in use. Fast makes at most two targeted repairs.
+
+**Only what changed is tried again.** After a repair or a partial rewrite of a project, Fast follows the change to every decision it could reach and starts from the conversation where it first matters, over the files as they were. It judges again what the change could affect and what was failing, and carries over the rest. The result says what was tried now, what was carried over and why. When the change could reach the first conversation, everything runs again. Set `open.resumes = true` when `open` can start from saved files: it receives `{version, conversation, files}` as a third argument.
+
+ A corrected, redesigned or created flow ends there; optimizing it is a separate run.
 
 One run with one person shows what happened, not how often it will.
 
@@ -78,12 +99,12 @@ Stop honestly when no distinct repair or safe saving remains. Return the best ve
 
 ## Max for agentic flows
 
-Max for flows follows [Fast for agentic flows](#fast-for-agentic-flows) with two contrasting people who bring the same goal. The steps and the two messages of its own are in [max-flow.txt](max-flow.txt); the rest are in [fast-flow.txt](fast-flow.txt). `max-flow.mjs` does the same work in code. It takes what `fast-flow.mjs` takes, and `cases` with up to two of `{input, person}`.
+Max for flows follows [Fast for agentic flows](#fast-for-agentic-flows) with two contrasting people who bring the same goal. The steps and the two messages of its own are in [max-flow.txt](max-flow.txt); the rest are in [fast-flow.txt](fast-flow.txt). `max-flow.mjs` does the same work in code. It takes what `fast-flow.mjs` takes, and `cases` with up to two of `{input, person, later}`.
 
-1. Prepare both cases together. Each has its own first message and its own person.
+1. Prepare both cases together. Each has its own first message, its own person and, for a project, its own later conversations.
 2. Use each version once with each person, in a fresh conversation or a fresh copy of the project, and judge each run separately.
 3. Diagnose both runs together and write one edit that has to work for both. Compare and repair as Max does with prompts: a version that loses a part of the goal in either case never replaces the best one.
-4. Repair from the best version while a distinct repair is left. If the goal is still missed, redesign.
+4. Repair from the best version while a distinct repair is left. For each person, only what the change could affect is tried again. If the goal is still missed, redesign.
 5. A corrected, redesigned or created flow ends there. A flow that already worked is optimized, and a shorter version has to keep everything the original passed in both cases.
 
 Two runs show what happened with these two people, not how often the flow will succeed.

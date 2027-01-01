@@ -18,13 +18,14 @@ const lines = out => out.split(/\r?\n/).map(l => { try { return JSON.parse(l); }
 
 export const adapters = {
   codex: {
-    args({role, cwd, session, model, effort, writeDirs = [], clean}) {
+    args({role, cwd, session, model, effort, writeDirs = [], clean, helpers}) {
       const sandbox = role === 'assessor' || clean === true ? 'read-only' : 'workspace-write';
       // Codex reads outside its workspace; --add-dir only widens where it may write.
       const base = ['exec', '--json', '--skip-git-repo-check', '-m', model, '-c', 'model_reasoning_effort=' + effort, '-s', sandbox, '-C', cwd];
       if (role !== 'assessor') for (const d of writeDirs) base.push('--add-dir', d);
       if (clean === 'project') {
-        base.push('--ignore-user-config','--disable','apps','--disable','plugins','--disable','multi_agent');
+        base.push('--ignore-user-config','--disable','apps','--disable','plugins');
+        if(!helpers)base.push('--disable','multi_agent');
         // Keep the native Windows sandbox when ignoring personal configuration.
         if (process.platform === 'win32') base.push('-c','windows.sandbox="elevated"');
       }
@@ -162,7 +163,7 @@ export function commandLine(file, args) {
 }
 
 function prepare(spec, req, env) {
-  const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools, clean: spec.clean}, spec);
+  const a = adapters[spec.host], call = a.args({...req, model: spec.model, effort: spec.effort, allowedTools: spec.allowedTools, clean: spec.clean, helpers: spec.helpers}, spec);
   if(spec.engineTrial&&spec.host==='claude'){
     if(spec.clean!=='project'||req.session)throw Error('Expected clean Claude trial');
     createRequire(import.meta.url)('./engine-trial.mjs').verifyClaude(req.cwd,env);
@@ -192,13 +193,15 @@ export function launch(spec, req, {timeoutMs = 3600000, env = process.env} = {})
   return outcome(spec, launchedAt, c.argv, p);
 }
 // The same launch without blocking, so independent runs can go side by side.
-export function launchAsync(spec, req, {timeoutMs = 3600000, env = process.env} = {}) {
+// onStart receives the process, for a trial that cuts a conversation off on purpose.
+export function launchAsync(spec, req, {timeoutMs = 3600000, env = process.env, onStart} = {}) {
   if (spec.clean) env = cleanEnv(env);
   const launchedAt = new Date().toISOString(), c = prepare(spec, req, env);
   if (c.error) return Promise.resolve(outcome(spec, launchedAt, c.argv, {status: null, error: Error(c.error)}));
   return new Promise(ok => {
     const p = spawn(c.cmd, c.args, {cwd: req.cwd, env, timeout: timeoutMs, windowsHide: true, windowsVerbatimArguments: c.verbatim}), out = [], err = [];
     let error = null;
+    onStart?.(p);
     p.stdout.on('data', d => out.push(d)); p.stderr.on('data', d => err.push(d)); p.on('error', e => { error = e; }); p.stdin.on('error', () => {});
     p.on('close', (status, signal) => ok(outcome(spec, launchedAt, c.argv, {status, signal, error: error || (signal ? Error('ended by ' + signal + ', possibly the time limit') : null), stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8')})));
     p.stdin.end(c.input);

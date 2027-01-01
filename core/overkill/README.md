@@ -144,7 +144,7 @@ Max takes many model calls. Save it for prompts you reuse. If the agent cannot s
 
 **For Fast**, paste [fast.txt](fast.txt), your prompt and one real input. Pick an input where losing one important decision would matter. A prompt that already works ends in about ten calls. Correction or redesign adds about ten more, and an amplifying prompt takes more because each answer is read twice. With code, call `fast` from [fast.mjs](fast.mjs). Supply your own way to call models.
 
-**For an agentic flow**, bring the text that guides a conversation or the files of a project where an agent works. A simulated person uses it from start to end, and Overkill judges the whole run, then corrects, redesigns or shortens the flow. Start with [fast-flow.txt](fast-flow.txt). Use [max-flow.txt](max-flow.txt) when two very different people have to be served by the same flow.
+**For an agentic flow**, bring the text that guides a conversation or the files of a project where an agent works. A simulated person uses it from start to end. If it has to remember, they come back in a new conversation. Overkill judges the whole run, then corrects, redesigns or shortens the flow. Start with [fast-flow.txt](fast-flow.txt). Use [max-flow.txt](max-flow.txt) when two very different people have to be served by the same flow.
 
 ## Examples
 

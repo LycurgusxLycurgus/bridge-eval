@@ -72,6 +72,23 @@ It makes prompts, so it is proved twice: the prompt it creates, and the answer t
 - **Mechanics: the prompt is checked, its result is not.** Validation reads the created prompt: its sections, its terms, its contradictions. *Seen:* Terra delivers saying that it was "checked for its requested structure" and not tested. Nothing asks for one use of it and a look at what comes out. *Probable* cause of the general instructions and of the confusing story.
 - **Try first:** before delivering, use the created prompt once on a plain request, read the result as its receiver, and correct what it shows. Then sharpen L2 so that what the chosen perspective does differently becomes instructions.
 
+### Version 3.0
+
+Everything above belongs to version 2.4. Version 3.0 was judged by the goal parts and rules recovered from it, with GPT-6.2 Sol low writing and judging, on one [request](monoprompting/tenant-email.request.md) that Bridge-eval Lite prepared: a reusable prompt that turns weekly maintenance notes into an email for tenants. Every version answered once under the same [contract](monoprompting/tenant-email.contract.md).
+
+| Version | Goal | Rules passed |
+|---|---|---|
+| No prompt | missed | 21 of 36 |
+| 2.4 | met | 22 of 36 |
+| 3.0, first draft | missed | 31 of 36 |
+| 3.0 | met | 34 of 36 |
+
+**What the reader gets.** The person asked to keep tentative work when it is *likely* to affect tenants' plans. [Without the prompt](monoprompting/tenant-email.without.prompt.md) the model wrote "could affect", and added a second deliverable, a note for the property manager. [With it](monoprompting/tenant-email.with.prompt.md) the threshold stays and the email is the only result.
+
+**Still failing:** the instruction to label a tentative detail appears twice, and one difficult choice gives no reason.
+
+**Limits.** The final correction was written after seeing this case. Many of the rules 2.4 loses describe the form of 3.0, so the difference in rules is not a difference in quality alone. The email itself was not produced or judged.
+
 ## monoagentic
 
 **Not passed.** Kept so that its next version starts from here. Version 1.7 is in use; the candidate is `monoagentic/candidate-1.8.md`.

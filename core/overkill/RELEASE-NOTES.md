@@ -1,58 +1,38 @@
-# Overkill 0.2.0 beta: Fix a prompt, or a whole conversation, from the text alone
+# Overkill 0.2.1 beta: See if your agent remembers tomorrow
 
-### Bring your prompt and get back one that works
+### Find out what it forgets before you do
 
-You have a prompt that almost works. You know the result is off, but not which line to blame, so you add another warning and hope.
+Your agent does good work today. Tomorrow you open a new conversation, and it asks again what you already settled, or leaves out what you had put off.
 
-Now you paste the prompt and nothing else. Fast prepares a realistic case, uses your prompt on it and finds the decision that went wrong. Then it corrects that decision and leaves alone what already works. If your own rules get in each other's way, it rethinks the prompt and asks you only what it cannot decide for you.
+Now [Fast for flows](https://github.com/LycurgusxLycurgus/overkill/blob/v0.2.1-beta/fast-flow.txt) closes the conversation and comes back in a new one. The agent knows only what its own instructions made it keep. You see what it recovered, what it forgot and which instruction to change.
 
-**[Try Fast](https://github.com/LycurgusxLycurgus/overkill/blob/v0.2.0-beta/fast.txt) by pasting it into your agent followed by your prompt.**
+**[Try it](https://github.com/LycurgusxLycurgus/overkill/blob/v0.2.1-beta/fast-flow.txt) by pasting it into your agent followed by your instructions.**
 
-### Fix the whole conversation, not only the first answer
+### Know why it worked
 
-Some work takes many turns: an assistant that asks before it writes, or an agent that follows your project's instructions and saves files. A good first answer tells you little about how it ends.
+A flow can give you the right result by luck. Each rule is now judged by what it protects:
 
-[Fast for flows](https://github.com/LycurgusxLycurgus/overkill/blob/v0.2.0-beta/fast-flow.txt) has a simulated person use your flow from start to end. It reads the conversation, the commands and the files that changed, and corrects the instructions or the code behind the problem.
+| | Asks |
+|---|---|
+| **Direction** | Did it find what matters to this person? |
+| **Continuity** | Could a new conversation go on from there? |
+| **Correction** | Could what you said, or what the work showed, change it? |
 
-### Start from an idea
+So you can see when you got what you wanted only because you repeated yourself. A single line that does all three counts as much as a long manual.
 
-You can describe what you want and get the prompt or the flow written for you. When a choice changes the result, you get the question with an example and a recommendation before anything is written.
+### Pay only for what changed
 
-### Pay for fewer words without losing what works
-
-A prompt that already does its job is only shortened. The shorter version is compared with yours and used on the same case. If anything important is lost, you keep yours.
-
-### Serve two very different people with the same text
-
-Max prepares two contrasting cases and looks for one edit that works for both. A gain in one can never hide a loss in the other. Use it for prompts and flows you will reuse, because it takes many more model calls.
+A small correction no longer repeats the whole trial. Fast starts where the change could first matter and keeps the rest. It tells you what it tried now and what it carried over.
 
 ### Before you start
 
-- Paste the text files into any capable agent, or call the `.mjs` files from your own code with Node 22 or newer and your own way to call models.
-- Your original stays in place until you approve a replacement.
-- Fast replaces Lite. The earlier Lite stays available in the 0.1.5 beta.
-- Flows are experimental. Max for flows is new and has only been tested with simulated models.
-
-### What can one correction do?
-
-The instructions of one project where an agent works, before and after Fast:
-
-| | Before | After one correction |
-|---|---:|---:|
-| Obligations kept | 12 of 19 | **19 of 19** |
-| The person got the result | No | **Yes** |
-| Tokens the agent used | 26,278 | 26,585 |
-
-**Every obligation kept, for almost the same cost.**
-
-Measured once, with one simulated person and GPT-6.1 Terra as the agent. It shows what a correction can do, not how often it will.
+- Flows are experimental. Trying a project takes at least two conversations of your agent for each version.
+- If you call `fast-flow.mjs` from your own code, a project now needs `fresh()` in what `open` returns. [See how](https://github.com/LycurgusxLycurgus/overkill/blob/v0.2.1-beta/OVERKILL.md#fast-for-agentic-flows).
+- Prompts work as before.
 
 ### Changelog
 
-- Fast corrects, redesigns, shortens or creates a prompt on one realistic case, which it can prepare itself.
-- Fast for flows does the same with a conversation or the files of a project.
-- Max works on two contrasting cases and repairs the best version while there is a different repair to try.
-- Max for flows does the same with two different people.
-- Prompts that improve other prompts can be tested with the ones they improve.
-- Every change is judged against the goal and the rules of the original, one by one.
-- Seven tested prompts are included to try with prompts that improve others.
+- A flow is a conversation or a project by what it promises, whether it is one text or several files.
+- Max for flows does all this with two different people.
+- A difference the person would never meet no longer counts as a failure.
+- Work your agent commits by itself is judged too.

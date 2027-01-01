@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 beta
+
+- A flow is a conversation or a project by what it promises, whether it is one text or several files.
+- A project is used in at least two conversations, and the second knows only what the first one kept.
+- Each rule of a flow says whether it serves direction, continuity or correction.
+- A repair or a partial rewrite of a project is tried again only from where the change could matter. The report says what was carried over.
+- A difference the person would never meet no longer counts as a failure of a flow.
+- Work an agent commits by itself is judged too.
+
 ## 0.2.0 beta
 
 - The diagnosis words what it hands to the writer so that it holds for any input, not only the one tested.
