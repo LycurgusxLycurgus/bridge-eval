@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {fastFlow} from '../overkill/fast-flow.mjs';
@@ -46,11 +46,11 @@ function copied(files,from,around){
     fs.writeFileSync(place(f.path),f.content);
   }
   for(const n of around)fs.copyFileSync(path.join(from,n),place(n));
-  git(dir,'init','-q');git(dir,'add','-A','-f');git(dir,'commit','-q','--allow-empty','-m','Start');
+  git(dir,'init','-q');git(dir,'config','user.name','Project');git(dir,'config','user.email','project@example.invalid');git(dir,'add','-A','-f');git(dir,'commit','-q','--allow-empty','-m','Start');
   return dir;
 }
 function git(cwd,...args){
-  const p=spawnSync('git',['-c','user.name=Project','-c','user.email=project@example.invalid','-c','core.autocrlf=false','-c','core.quotePath=false','-c','commit.gpgsign=false',...args],{cwd,encoding:'utf8',maxBuffer:1<<28});
+  const p=spawnSync('git',['-c','user.name=Project','-c','user.email=project@example.invalid','-c','core.autocrlf=false','-c','core.quotePath=false','-c','commit.gpgsign=false',...args],{cwd,encoding:'utf8',maxBuffer:1<<28,env:{...process.env,...git.env}});
   if(p.status!==0)throw Error('git '+args[0]+': '+(p.error?.message??p.stderr));
   return p.stdout;
 }
@@ -58,38 +58,70 @@ function git(cwd,...args){
 // Runs each version of a project in its own copy, in one continuing session of the host. A finished version answers again for free.
 // An interrupted one starts over in a new copy, because its files stopped half way. Its old replies are set aside.
 // from and around: the project brought and its files outside the flow.
-export function projects(dir,{hosts},{launch,slot,calls},from,around=[]){
+export function projects(dir,{hosts,hooks},{launch,slot,calls},from,around=[]){
   const host={...hosts.medium,clean:'project',refusals:'report'};
   const digest=x=>createHash('sha256').update(x).digest('hex'), rest=around.length?[around.map(n=>[n,digest(fs.readFileSync(path.join(from,n)))])]:[];
-  return async(name,files)=>{
-    const kept=path.join(dir,name+'.project.json'),fingerprint=digest(JSON.stringify([host,files,...rest]));
+  const open=async(name,files,fromState)=>{
+    const kept=path.join(dir,name+'.project.json'),fingerprint=digest(JSON.stringify([host,files,...(fromState?[fromState]:[]),...rest]));
     const saved=fs.existsSync(kept)?JSON.parse(fs.readFileSync(kept,'utf8')):null;
     if(saved&&saved.fingerprint!==fingerprint)throw Error('The project of a saved run changed: '+name);
     if(!saved)for(const f of fs.readdirSync(dir).filter(f=>new RegExp(`^(answer|person)-${name}-\\d+\\.json$`).test(f))){
       fs.mkdirSync(path.join(dir,'interrupted'),{recursive:true});
       fs.renameSync(path.join(dir,f),path.join(dir,'interrupted',Date.now()+'-'+f));
     }
-    const place=saved?null:copied(files,from,around),starting=saved?.starting??files.map(f=>read(place,f.path));
-    let held;
+    let place,base;
+    if(!saved&&fromState){
+      const state=path.join(dir,'states',fromState.version+'-'+fromState.conversation), meta=JSON.parse(fs.readFileSync(state+'.json','utf8'));
+      if(!fs.lstatSync(path.join(state,'.git')).isDirectory())throw Error('Saved state has no real .git folder');
+      place=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'flow-')),'project');fs.cpSync(state,place,{recursive:true});base=meta.base;
+      const taken=new Set(around.map(n=>n.toLowerCase()));
+      for(const f of [...fromState.files,...files]){const at=path.resolve(place,f.path);if(!at.startsWith(place+path.sep)||path.relative(place,at).split(path.sep).some(x=>x.toLowerCase()==='.git')||taken.has(f.path.toLowerCase()))throw Error('Outside the project: '+f.path)}
+      for(const f of fromState.files)if(!files.some(x=>x.path===f.path))fs.rmSync(path.join(place,f.path),{force:true});
+      for(const f of files)if(fromState.files.find(x=>x.path===f.path)?.content!==f.content){const at=path.join(place,f.path);fs.mkdirSync(path.dirname(at),{recursive:true});fs.writeFileSync(at,f.content)}
+    }else if(!saved){place=copied(files,from,around);base=git(place,'rev-parse','HEAD').trim()}
+    const starting=saved?.starting??files.map(f=>read(place,f.path)),left=[];let held,conversation=fromState?.conversation??1,hookSession=randomUUID();
+    const changes=()=>{const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'flow-index-'));try{git.env={GIT_INDEX_FILE:path.join(tmp,'index')};git(place,'add','-A','-f');return {diff:git(place,'diff','--cached','--no-renames',base),touched:git(place,'diff','--cached','--no-renames','--name-only','-z',base).split('\0').filter(Boolean)}}finally{git.env=undefined;fs.rmSync(tmp,{recursive:true,force:true})}};
     return {
       async say(id,text){
-        const r=await slot(()=>launch(id,host,text,place??dir,fingerprint,undefined,held));
+        let prompt=text;
+        const replay=path.join(dir,'replay',id+'.txt');if(saved&&hooks&&fs.existsSync(replay))prompt=fs.readFileSync(replay,'utf8');
+        if(hooks&&place){
+          const file=path.join(place,'.codex','hooks.json');
+          if(fs.existsSync(file)){
+            const config=JSON.parse(fs.readFileSync(file,'utf8')),context=[];
+            for(const event of [...(!held?['SessionStart']:[]),'UserPromptSubmit'])for(const group of config.hooks?.[event]??[])for(const hook of group.hooks??[]){
+              const input={cwd:place,session_id:hookSession,hook_event_name:event,...(event==='SessionStart'?{source:'startup'}:{prompt:text})};
+              // An installed hook names the folder it was installed in. In the trial that folder is this copy.
+              const command=from?[path.resolve(from),path.resolve(from).replaceAll('\\','/')].reduce((c,at)=>c.replaceAll(at+'/',place.replaceAll('\\','/')+'/').replaceAll(at+path.sep,place+path.sep),hook.command):hook.command;
+              const result=spawnSync(command,{cwd:place,shell:true,input:JSON.stringify(input),encoding:'utf8',timeout:30000,windowsHide:true});
+              if(result.error||result.status!==0)throw Error('Hook failed: '+hook.command+' '+(result.error?.message??result.stderr));
+              if(result.stdout.trim()){const said=JSON.parse(result.stdout),extra=said.hookSpecificOutput?.additionalContext;if(extra)context.push(extra);if(said.systemMessage)console.error(`A hook of ${name} says: ${said.systemMessage}`)}
+            }
+            if(context.length)prompt='<hook_context>\n'+context.join('\n\n')+'\n</hook_context>\n\n'+text;
+          }
+        }
+        const r=await slot(()=>launch(id,host,prompt,place??dir,fingerprint,undefined,held,place?[path.join(place,'.git')]:undefined));
         if(!r.session)throw Error('The host returned no session to continue: '+id);
         held=r.session;
         calls.push({id,model:[host.model,host.effort].filter(Boolean).join(' '),tokens:r.tokens??null,seconds:r.seconds??null,denied:r.denials});
         return {text:r.text,commands:r.commands??[]};
       },
+      async fresh(){
+        held=undefined;conversation++;hookSession=randomUUID();
+        if(saved){const change=saved.left?.[left.length];left.push(change);return {changes:change}}
+        const change=changes().diff,state=path.join(dir,'states',name+'-'+conversation);fs.mkdirSync(path.dirname(state),{recursive:true});fs.cpSync(place,state,{recursive:true});fs.writeFileSync(state+'.json',JSON.stringify({base}));left.push(change);return {changes:change};
+      },
       async end(){
         if(saved)return {starting,diff:saved.diff,files:saved.files};
         // Ignored files count too, and outside the flow only what changed is kept.
-        git(place,'add','-A','-f');
-        const touched=git(place,'diff','--cached','--no-renames','--name-only','-z').split('\0').filter(Boolean);
-        const ended={starting,diff:git(place,'diff','--cached','--no-renames'),files:[...new Set([...files.map(f=>f.path),...touched])].filter(n=>fs.statSync(path.join(place,n),{throwIfNoEntry:false})?.isFile()).map(n=>read(place,n))};
-        fs.writeFileSync(kept,JSON.stringify({fingerprint,place,...ended},null,1));
+        const {diff,touched}=changes();
+        const ended={starting,diff,files:[...new Set([...files.map(f=>f.path),...touched])].filter(n=>fs.statSync(path.join(place,n),{throwIfNoEntry:false})?.isFile()).map(n=>read(place,n))};
+        fs.writeFileSync(kept,JSON.stringify({fingerprint,place,left,...ended},null,1));
         return ended;
       },
     };
   };
+  open.resumes=true;return open;
 }
 
 const fenced=(text,kind='text')=>{const bar='`'.repeat(Math.max(3,...[...String(text).matchAll(/`+/g)].map(m=>m[0].length))+1);return [bar+kind,String(text).trimEnd(),bar]};
@@ -99,14 +131,17 @@ export function flowLines(flow,original){
   const before=Array.isArray(original)?original:[],changed=flow.filter(f=>before.find(b=>b.path===f.path)?.content!==f.content),gone=before.filter(b=>!flow.some(f=>f.path===b.path));
   return [...changed.flatMap(f=>['`'+f.path+'`','',...fenced(f.content),'']),...gone.map(f=>`Delete \`${f.path}\`: this version works without it.`),...(changed.length||gone.length?[]:['The project as it was brought.'])];
 }
-export const runLines=v=>[...v.run.turns.flatMap(t=>[`**${t.who}**`,'',...(t.commands??[]).flatMap(c=>[...fenced(`$ ${c.command}\n${c.output??''}\n(exit ${c.exit??'unknown'})`),'']),...String(t.text).split('\n').map(l=>'> '+l),'']),
+export const runLines=v=>[...v.run.turns.flatMap(t=>[...(t.fresh?['### A new conversation','']:[]),`**${t.who}**`,'',...(t.commands??[]).flatMap(c=>[...fenced(`$ ${c.command}\n${c.output??''}\n(exit ${c.exit??'unknown'})`),'']),...String(t.text).split('\n').map(l=>'> '+l),'']),
   `Ended: ${v.run.state}.`,...('diff' in v.run?['','Changes to the project:','',...(v.run.diff.trim()?fenced(v.run.diff,'diff'):['none'])]:[])];
+
+// A version tried only from where its change could begin to matter.
+export const inPart=v=>v.tried?['',`### Tried in part: ${v.name}`,'',`From conversation ${v.tried.from}, over what ${v.tried.source} left. ${v.tried.why}`,'',`- Tried now: ${v.tried.selected.join(', ')||'none'}.`,`- Carried over from ${v.tried.source}: ${v.tried.carried.join(', ')||'none'}.`]:[];
 
 export const closing=calls=>{const refused=calls.filter(c=>c.denied);return [...(refused.length?['','Commands the host refused: '+refused.map(c=>`${c.denied} in ${c.id}`).join(', ')+'.']:[]),...spent(calls)]};
 export const outside=r=>r.around?['',`The project has ${r.around} more files outside the flow. Each run had them unchanged in its copy. They do not count in the size, and no model received them unless a run changed or read them.`]:[];
 
 export function render(name,r,calls){
-  const w=r.winner,out=['# '+name,'',(r.type==='environment'?'A flow in a project. ':'A flow that guides a conversation. ')+r.why,...(r.steps.length?['',`Path: ${r.steps.join(' → ')}.`]:[])];
+  const w=r.winner,out=['# '+name,'',(r.type==='project'?'A project. ':'A conversation. ')+r.why,...(r.steps.length?['',`Path: ${r.steps.join(' → ')}.`]:[])];
   out.push(...outside(r));
   const agent=v=>calls.filter(c=>new RegExp(`^answer-${v.name}-\\d+$`).test(c.id)),spentBy=v=>agent(v).some(c=>c.tokens==null)?'unknown':agent(v).reduce((n,c)=>n+c.tokens,0);
   if(w){
@@ -127,7 +162,9 @@ export function render(name,r,calls){
   }
   if(r.design&&r.before)out.push('','## How the original was read','',r.before.goal,'',...contractLines(r.before),...(r.before.defects?.length?['','Conflicts and gaps:','',...r.before.defects.map(d=>'- '+d)]:[]));
   if(r.case)out.push('','## The person','',...fenced(r.case.person),...(r.case.limits?['',`What this case cannot show: ${r.case.limits}`]:[]));
+  if(r.type==='project'&&!r.case?.later?.length)out.push('','No fresh conversation was tried.');
   for(const v of r.versions){
+    out.push(...inPart(v));
     if(v!==w)out.push('',`## Flow: ${v.name}`,'',...flowLines(v.flow,r.original));
     if(v.run)out.push('',`## Run: ${v.name}`,'',...runLines(v));
   }

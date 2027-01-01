@@ -105,6 +105,15 @@ test('a flow is created from an idea, as a conversation or inside a project, and
   assert.deepEqual([talk.r.type,talk.r.winner.name],['conversation','create']);
   assert.ok(talk.sent.find(s=>s.id==='draft-create').text.includes('THE IDEA'));
   const p=place(),made=await run({},{'draft-create':files(['AGENTS.md','NEW'])},{mode:'create',original:undefined,idea:'THE IDEA',files:project,open:p.open});
-  assert.deepEqual([made.r.type,p.opened.length,p.opened[0][1].find(f=>f.path==='AGENTS.md').content],['environment',2,'NEW']);
+  assert.deepEqual([made.r.type,p.opened.length,p.opened[0][1].find(f=>f.path==='AGENTS.md').content],['project',2,'NEW']);
   for(const {ids} of [talk,made])none(ids,'distill-');
+});
+
+test('a repair of a project is tried for each person only from where the change could matter',async()=>{
+  const opened={},open=async(name,files,from)=>{opened[name]=from;return {say:async()=>({text:'DID',commands:[]}),fresh:async()=>({changes:'LEFT'}),end:async()=>({starting:files,diff:'',files})}};open.resumes=true;
+  const people=[1,2].map(i=>({input:'PRIVATE INPUT '+i,person:'PRIVATE PERSON '+i,later:['PRIVATE LATER '+i]})),focus=JSON.stringify({from:2,parts:[2],rules:[],why:'W'}),two=JSON.stringify({parts:[{part:2,mark:'pass',evidence:'EVIDENCE'}],rules:[],lessons:[]});
+  const {r,sent}=await run({'original-1':'pfp'},{'draft-correct-1':files(['run.mjs','FIXED']),'focus-correct-1-1':focus,'focus-correct-1-2':JSON.stringify({from:1,parts:[],rules:[],why:'W'}),'judge-correct-1-1':two},{original:project,open,cases:people});
+  assert.deepEqual([r.type,r.winner.name,opened['correct-1-1']?.version,opened['correct-1-2']],['project','correct-1','original-1',undefined]);
+  assert.deepEqual([r.winner.cases[0].tried.carried,r.winner.cases[1].tried],[['own part 1','own rule 1'],undefined]);
+  for(const {id,text} of sent.filter(s=>/^(draft|focus)/.test(s.id)))assert.equal(/PRIVATE PERSON|EVIDENCE/.test(text),false,id);
 });

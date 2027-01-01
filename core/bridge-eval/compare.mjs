@@ -26,7 +26,7 @@ export function cached(r){
 export function runner(dir,limit,env=process.env,record=false){
   fs.mkdirSync(dir,{recursive:true});
   if(!Number.isSafeInteger(limit)||limit<1) throw Error('Invalid launch limit');
-  return async function call(id,host,prompt,cwd,context='',verifyAccess,session){
+  return async function call(id,host,prompt,cwd,context='',verifyAccess,session,writeDirs){
     checkHost(host,id);
     if(!/^[\w-]+$/.test(id))throw Error('Invalid call name');
     const fingerprint=createHash('sha256').update(JSON.stringify([host,prompt,context])).digest('hex');
@@ -57,14 +57,14 @@ export function runner(dir,limit,env=process.env,record=false){
     }
     if(slot===limit)throw Error('Launch limit reached');
     saveReplay();
-    const r=await launchAsync(host,{role:'trial',prompt,session,cwd:cwd||fs.mkdtempSync(path.join(os.tmpdir(),'comparison-'))},{env});
+    const r=await launchAsync(host,{role:'trial',prompt,session,writeDirs,cwd:cwd||fs.mkdtempSync(path.join(os.tmpdir(),'comparison-'))},{env});
     saveReplay(r.text??'');
     // A refused command voids a run. With refusals 'report' it is recorded instead, and the caller must
     // verify the result, because an agent can finish another way.
     const blocked=(r.denials>0 && host.refusals!=='report') || (verifyAccess && !verifyAccess());
     // An installed Claude edition must report its own hook, or the run is only another control.
     const inactive=host.engineTrial&&host.host==='claude'&&!r.hooks;
-    const ok=!blocked&&!inactive&&!r.error&&r.exit===0&&!!r.text.trim()&&!r.childCalls&&!substituted(host.model,r.modelReported);
+    const ok=!blocked&&!inactive&&!r.error&&r.exit===0&&!!r.text.trim()&&(!r.childCalls||host.helpers)&&!substituted(host.model,r.modelReported);
     const record={fingerprint,ok,model:host.model,reported:r.modelReported,usage:r.usage,tokens:tokens(r),cached:cached(r),
       seconds:(Date.parse(r.endedAt)-Date.parse(r.launchedAt))/1000,text:r.text,session:r.session,commands:r.commands,children:r.childCalls,
       denials:r.denials,denied:r.denied,hooks:r.hooks,blocked:!!blocked,

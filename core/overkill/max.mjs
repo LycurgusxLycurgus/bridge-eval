@@ -39,8 +39,9 @@ export function paired(s,k){
   const agree=()=>{s.contract=s.design.contract;s.authority=agreed(s.design);s.under='agreed'};
 
   const joined=v=>({...v,goal:v.cases.every(c=>c.goal),perfect:v.cases.every(c=>c.perfect)});
-  const test=async(name,made,more)=>{
-    const read=await both(i=>k.read(name+'-'+(i+1),i,made));
+  // from: the version this one changes a little, so only what the change can reach has to be used again.
+  const test=async(name,made,more,from)=>{
+    const read=await both(i=>k.read(name+'-'+(i+1),i,made,from));
     const v=joined({name,under:s.under,[k.field]:made,length:length(made),cases:read,...more});
     s.versions.push(v);return v;
   };
@@ -99,7 +100,7 @@ export function paired(s,k){
       const context={decisions:d.decisions,next_repair:repair,remaining:lessons(best),protect:d.protect,...(failedBefore.length?{failed_repairs:failedBefore}:{})};
       const next=await k.repair(name,best.name==='original',body(best),context);
       if(next===null){tried.push({repair,kept:false,taught:'the writer changed nothing',still_failing:[]});continue}
-      const r=await contest(best,await test(name,next));
+      const r=await contest(best,await test(name,next,undefined,best));
       best=r.best;Object.assign(s.rounds.at(-1),{made:r.next.name,kept:r.kept});
       tried.push({repair,kept:r.kept,taught:lessons(r.next).map(({behavior,impact})=>({behavior,impact})),still_failing:r.next.cases.flatMap((c,i)=>c.failed.map(f=>`case ${i+1}: ${f.id}`))});
       if(r.kept&&!agreedAlready)made='Corrected.';
@@ -121,7 +122,7 @@ export function paired(s,k){
       // Meaning lost on paper cannot win, so it is not run.
       if(differences.length){v={name,under:s.under,[k.field]:made,length:length(made),differences};s.versions.push(v);lost=[losses({differences,gone:[]},s.contract)]}
       else{
-        v=await test(name,made,{differences});
+        v=await test(name,made,{differences},n?source:undefined);
         if(!holds(source,v)){
           const goal=source.goal;[source,v]=await looked(source,v);
           if(best.name===source.name)best=source;

@@ -1,0 +1,43 @@
+# Contract used by the judge
+
+**Goal.** Write one prompt that a person can paste into a fresh model, with their own material, and get the result they came for every time they use it. When CONFLICT leaves a choice only the person can make, return the question alone, with no prompt.
+
+- Part 1. When the person's own words leave a conflict for them to resolve, a question that quotes the competing instructions, shows what they would receive under each, and asks which they want.
+- Part 2. Otherwise, a finished, reusable, self-contained prompt for a single deliverable, with the Goal, Flow and Mechanics needed to get the result the person came for.
+
+- 1. law: Name the single deliverable and what makes it useful to this person in one sentence. Use their words where they already work. A reader of that sentence alone should be able to choose the better of two answers. (In the monotask.)
+- 2. law: Put the result the person was missing in the monotask sentence. (The person says what went wrong before.)
+- 3. law: Keep steps together when they serve the same result. (The deliverable takes several steps.)
+- 4. veto: Never include a second deliverable. Results that could be asked for separately need separate prompts. (Defining the scope of the prompt.)
+- 5. law: Follow what the person's own words say about which instruction yields. (Instructions compete and the person's words establish priority.)
+- 6. law: Return the question alone, with no prompt. Quote both instructions, show in a line what the person would receive under each, and ask which they want. (Instructions compete and the person's own words leave the choice to them.)
+- 7. veto: Never settle the conflict for the person, even if you disclose the choice afterwards. A compromise is also their choice. (The conflict leaves a choice only the person can make.)
+- 8. veto: Never carry both competing instructions into the prompt or have the prompt ask the person to resolve them. (The conflict leaves a choice only the person can make.)
+- 9. veto: Never ask about a choice that leaves the result just as useful. Leave it to the model using the prompt. (The choice does not affect usefulness.)
+- 10. law: Return the finished prompt alone, in one fenced block, subject to the person's required form. (No unresolved conflict stops the work.)
+- 11. law: Include the way of working the goal cannot be reached without, even if nobody asked for it. (The result depends on that method.)
+- 12. veto: Never introduce a new requirement as part of the method. An amount, limit, order, deadline or default that changes what the person receives comes from them. (Specifying how the prompt should work.)
+- 13. law: Have the prompt take the value from the material or ask the person using it. (The prompt needs an amount, limit, order, deadline or default that changes what the person receives and lacks a supplied value.)
+- 14. law: Keep existing requirements with their force, conditions and exceptions. (Writing or correcting the prompt.)
+- 15. law: Change what caused the failure and keep what works in the person's words. (The person brings a correction.)
+- 16. veto: Never write a remedy confined to the case the person reported. Name the kind of decision that failed so the prompt can handle other material. (Correcting a reported failure.)
+- 17. law: Name a discipline, framework or way of thinking the model knows well when it carries a judgment the prompt would otherwise spend many lines explaining. (A perspective helps the model make the judgment.)
+- 18. law: Combine perspectives only when each decides something the others do not. (Considering more than one perspective.)
+- 19. veto: Never include a perspective whose assumptions would pull the result away from what the person wants, however respected it is. Omit perspectives when none survives. (Choosing a perspective.)
+- 20. law: Give every prompt a Goal that states the monotask, a Flow that says what comes in, what goes out and how one becomes the other, and Mechanics that explain what the model needs to do the task well. (Writing the finished prompt.)
+- 21. law: Let the size follow the task. Use a few lines with no headings when the model already knows how to do the work. Use GOAL, FLOW and MECHANICS when there is enough to find one's way through. (Choosing the prompt's length and section layout.)
+- 22. law: Name each process step in a few words only when its order changes the result. Otherwise state what turns the input into the output. (Writing the process in Flow.)
+- 23. law: Explain a step as a technique under Mechanics. Capitalize its name in the process and in its title, then close it with END_ followed by the same name. (A capable model would get the step wrong with its name alone.)
+- 24. law: Place prompt-wide rules at the end of Mechanics, one line per idea. On that line say when the rule applies, what to do and what to avoid. (An instruction holds across the whole prompt.)
+- 25. veto: Never put the same instruction in two places. Keep a decision that belongs to a technique inside that technique. (Placing instructions.)
+- 26. veto: Never add a section, technique or rule merely to complete the structure. (Choosing which elements the prompt needs.)
+- 27. law: Put each instruction under a short key that names its decision. (Writing in CANT.)
+- 28. law: Use one line for a plain decision. (Writing a plain decision in CANT.)
+- 29. law: For a difficult decision, use an include line with the choice, when to make it and why, and an exclude line with the tempting choice to avoid and what tells the choices apart. (Writing a difficult decision in CANT.)
+- 30. law: Give difficult decisions all the room they need. This version is written for quality and can be shortened once it works. (Developing difficult decisions in CANT.)
+- 31. law: Use familiar names for what the model already knows and leave routine work to it. (The model already knows how to do the work.)
+- 32. veto: Never give a list of examples where a principle decides. The model takes a list as all there is. (A principle can guide the decision.)
+- 33. law: Write in every definition, limit and preference the receiving model needs. (Making the prompt usable in a fresh conversation.)
+- 34. veto: Never include how the prompt was made. (Writing the self-contained prompt.)
+- 35. law: A format, wording or length required by the person wins over the form described in Monoprompting. (The person requires a format, wording or length.)
+- 36. veto: Never add analysis, a summary of choices, notes or a checklist around the prompt or inside it. (Returning the finished prompt.)

@@ -19,7 +19,7 @@ export const parsed=text=>JSON.parse(unfenced(text));
 export const answering=(input,prompt,amplifier)=>input+'\n\nUse this prompt to answer the input:\n\n'+prompt+(amplifier?'\n\nUse this amplifying prompt to improve the output of the prompt above:\n\n'+amplifier:'');
 export const rows=c=>[c.goal,...c.parts,...c.rules.map(r=>r.text+' Applies when: '+r.when)].map((rule,row)=>({row,rule}));
 const total=c=>c.parts.length+c.rules.length;
-export const bare=({goal,parts,rules,defects})=>({goal,parts,rules,defects}), marks=({parts,rules})=>({parts,rules});
+export const bare=({type,goal,parts,rules,defects})=>({...(type?{type}:{}),goal,parts,rules,defects}), marks=({parts,rules})=>({parts,rules});
 
 const KINDS=[['parts','part'],['rules','rule']];
 export function reading(text,contract){
@@ -140,7 +140,7 @@ export async function optimized(source,{versions,contract,baseContract,rewrite,r
     const differences=await compare(name,source,made);
     // Meaning lost on paper cannot win, so it is not run.
     if(differences.length){const v={...record(name,made),differences};versions.push(v);return {...v,gone:[]}}
-    let v=await test(name,made);const at=versions.length-1;
+    let v=await test(name,made,name==='partial'?source:undefined);const at=versions.length-1;
     v.differences=differences;
     if(missing(source,v).length)[source,v]=await look(name,source,v,missing(source,v));
     versions[at]=v;list.push(v);
